@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Role } from "@/context/AdminAuthContext";
 import { Menu } from "lucide-react";
@@ -35,6 +36,8 @@ export function Topbar({ role }: { role?: Role }) {
             side="left"
             title="Navigation menu"
             className="bg-sidebar text-sidebar-foreground border-border h-dvh w-[86vw] max-w-xs p-0"
+            // Tombol tutup bawaan hanya 16px: diperbesar menjadi area sentuh 44px.
+            closeClassName="top-1.5 right-1.5 flex size-11 items-center justify-center rounded-md"
           >
             <Sidebar role={role} onNavigate={() => setOpen(false)} />
           </SheetContent>
@@ -57,7 +60,8 @@ export function Topbar({ role }: { role?: Role }) {
         ) : null}
       </p>
 
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center">
+        <ThemeToggle />
         <UserMenu />
       </div>
     </div>

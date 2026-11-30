@@ -17,14 +17,20 @@ vi.mock("@/lib/handleAxiosError", () => ({
 
 import LoginForm, { loginErrorMessage } from "@/app/auth/login/LoginForm";
 
-const galatStatus = (status: number) =>
-  new AxiosError("gagal", "ERR", undefined, undefined, {
-    status,
-    statusText: "",
-    data: {},
-    headers: {},
-    config: { headers: new AxiosHeaders() },
-  });
+const galatStatus = (status: number, url = "/auth/login") =>
+  new AxiosError(
+    "gagal",
+    "ERR",
+    { url, headers: new AxiosHeaders() },
+    undefined,
+    {
+      status,
+      statusText: "",
+      data: {},
+      headers: {},
+      config: { url, headers: new AxiosHeaders() },
+    },
+  );
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -40,6 +46,15 @@ describe("loginErrorMessage", () => {
     expect(loginErrorMessage(new AxiosError("Network Error"))).toMatch(
       /Can't reach the server/,
     );
+  });
+
+  // login() memanggil POST /auth/login lalu GET /me. 401 dari /me berarti
+  // kredensialnya benar tetapi cookie sesi tidak tersimpan — menyebutnya
+  // "password salah" akan menyesatkan.
+  it("401 dari /me dibedakan dari kredensial salah", () => {
+    const pesan = loginErrorMessage(galatStatus(401, "/me"));
+    expect(pesan).toMatch(/did not keep the session/);
+    expect(pesan).not.toMatch(/incorrect/);
   });
 
   it("null untuk galat lain, supaya ditangani penangan umum", () => {
@@ -61,9 +76,10 @@ describe("LoginForm", () => {
     expect(lihat).not.toHaveAttribute("tabindex", "-1");
     await userEvent.click(lihat);
     expect(sandi).toHaveAttribute("type", "text");
-    expect(
-      screen.getByRole("button", { name: "Hide password" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    // Nama tombolnya sendiri yang berganti (tanpa aria-pressed, yang akan
+    // terbaca ganda: "Hide password, pressed").
+    const sembunyi = screen.getByRole("button", { name: "Hide password" });
+    expect(sembunyi).not.toHaveAttribute("aria-pressed");
   });
 
   it("form kosong: pesan muncul di bawah tiap field, fokus ke yang pertama, tanpa memanggil server", async () => {

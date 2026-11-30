@@ -93,7 +93,7 @@ const AdminOverview = () => {
         <div role="alert" className={`${cardClass} space-y-3`}>
           <p className="font-medium">The overview could not be loaded.</p>
           <p className="text-muted-foreground text-sm">
-            The API did not answer. Your content is not affected.
+            Something went wrong while loading it. Your content is not affected.
           </p>
           <Button size="sm" variant="outline" onClick={() => mutate()}>
             Try again
@@ -105,7 +105,7 @@ const AdminOverview = () => {
             <li key={stat.label}>
               <Link
                 href={stat.href}
-                className={`${cardClass} group hover:border-foreground/40 block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
+                className={`${cardClass} group hover:border-foreground/40 focus-visible:outline-ring block focus-visible:outline-2 focus-visible:outline-offset-2`}
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="eyebrow flex items-center gap-2">
@@ -133,7 +133,7 @@ const AdminOverview = () => {
                       {stat.attention ? (
                         <span
                           aria-hidden="true"
-                          className="size-2 shrink-0 rounded-full bg-amber-400"
+                          className="size-2 shrink-0 rounded-full bg-[hsl(var(--toast-warning))]"
                         />
                       ) : null}
                       <span className={stat.attention ? "text-foreground" : ""}>

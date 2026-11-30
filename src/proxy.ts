@@ -14,7 +14,7 @@ import { NextResponse } from "next/server";
  *   backend. Jadi ini hanya cek KEHADIRAN cookie untuk mencegah flash konten
  *   admin dan mengarahkan user yang belum login.
  * - Keamanan sesungguhnya tetap di backend: `RequireRole("admin")` pada tiap
- *   endpoint `/admin/*` + validasi via panggilan `/me`. `AdminGuard` client-side
+ *   endpoint `/admin/*` + validasi via panggilan `/me`. Layout admin (client-side)
  *   tetap dipertahankan sebagai lapis kedua.
  *
  * BATAS PENTING (deploy lintas-domain): gate ini hanya melihat cookie yang
@@ -22,7 +22,7 @@ import { NextResponse } from "next/server";
  * lain dan cookie-nya host-only (mis. FE `example.com`, BE `api.example.com`
  * tanpa `COOKIE_DOMAIN`), cookie TIDAK akan pernah terlihat di sini dan setiap
  * kunjungan ke /admin dilempar ke login. Untuk topologi seperti itu, matikan
- * gate lewat `ADMIN_PROXY_GATE=off` dan andalkan `AdminGuard` + backend.
+ * gate lewat `ADMIN_PROXY_GATE=off` dan andalkan layout admin + backend.
  * Catatan: proxy berjalan di Edge runtime sehingga nilai env ini di-inline
  * saat BUILD — set sebelum `pnpm build`, bukan hanya saat runtime.
  * Lihat docs/DEPLOYMENT.md di repo backend.
@@ -47,7 +47,7 @@ export function isGateEnabled(
 }
 
 export function proxy(request: NextRequest) {
-  // Gate dimatikan: seluruh routing admin diserahkan ke AdminGuard + backend.
+  // Gate dimatikan: seluruh routing admin diserahkan ke layout admin + backend.
   if (!isGateEnabled()) {
     return NextResponse.next();
   }
@@ -66,7 +66,7 @@ export function proxy(request: NextRequest) {
   }
 
   // Sudah punya cookie tapi membuka halaman login → langsung ke dashboard admin.
-  // Presence-check saja; bila token ternyata invalid, backend + AdminGuard yang menolak.
+  // Presence-check saja; bila token ternyata invalid, backend + layout admin yang menolak.
   if (pathname === "/auth/login" && hasToken) {
     return NextResponse.redirect(new URL("/admin", request.url));
   }

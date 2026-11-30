@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import { NAV_ITEMS, NavItem } from "./sidebar.config";
 
 export const adminFocusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /**
  * Apakah `item` (atau salah satu anaknya) adalah halaman yang sedang dibuka.
@@ -50,7 +50,7 @@ export const activeNavLabel = (pathname: string): string | null => {
 
 const itemClass = (active: boolean) =>
   cn(
-    "relative flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 text-sm transition-colors",
+    "relative flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-sm transition-colors",
     adminFocusRing,
     active
       ? "bg-accent text-foreground font-medium"
@@ -90,8 +90,13 @@ export function Sidebar({
     return keys;
   }, [pathname]);
 
-  const [open, setOpen] = useState<Record<string, boolean>>(defaultOpenKeys);
-  const toggle = (key: string) => setOpen((p) => ({ ...p, [key]: !p[key] }));
+  // Hanya pilihan pengguna yang disimpan; bawaannya diturunkan dari halaman
+  // yang sedang dibuka, jadi grup ikut terbuka saat berpindah halaman.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const isGroupOpen = (key: string) =>
+    toggled[key] ?? defaultOpenKeys[key] ?? false;
+  const toggle = (key: string) =>
+    setToggled((p) => ({ ...p, [key]: !isGroupOpen(key) }));
 
   const renderItems = (items: NavItem[], level = 0) => (
     <ul
@@ -124,7 +129,7 @@ export function Sidebar({
             );
           }
 
-          const isOpen = open[key] ?? false;
+          const isOpen = isGroupOpen(key);
           return (
             <li key={key}>
               <button

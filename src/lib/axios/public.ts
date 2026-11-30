@@ -57,10 +57,10 @@ publicClient.interceptors.response.use(
       data?.error?.message ||
       data?.message ||
       (status === 404
-        ? "Data tidak ditemukan"
+        ? "Not found"
         : status === 500
-          ? "Terjadi kesalahan pada server"
-          : "Terjadi kesalahan saat menghubungi server");
+          ? "The server ran into a problem"
+          : "Could not reach the server");
 
     toast({
       title: `Error ${status || ""}`,

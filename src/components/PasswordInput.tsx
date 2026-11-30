@@ -56,7 +56,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           >
             {label}
             {required && (
-              <span aria-hidden="true" className="text-red-400">
+              <span aria-hidden="true" className="text-destructive">
                 {" "}
                 *
               </span>
@@ -78,7 +78,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             aria-describedby={describedBy || undefined}
             className={clsx(
               "pr-11", // ruang untuk tombol lihat/sembunyikan
-              error && "border-red-400 focus-visible:ring-red-400",
+              error && "border-destructive focus-visible:ring-destructive",
               className,
             )}
           />
@@ -89,9 +89,8 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           <button
             type="button"
             onClick={() => setShow((s) => !s)}
-            className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
-            aria-label={show ? "Hide password" : "Show password"}
-            aria-pressed={show}
+            className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
+            aria-label={`${show ? "Hide" : "Show"} ${label.toLowerCase()}`}
           >
             {show ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
@@ -103,7 +102,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           </p>
         )}
         {error && (
-          <p id={`${inputId}-error`} className="text-xs text-red-400">
+          <p id={`${inputId}-error`} className="text-destructive text-xs">
             {error}
           </p>
         )}

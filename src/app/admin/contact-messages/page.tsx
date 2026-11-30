@@ -29,11 +29,11 @@ import { useEffect, useState } from "react";
 
 const PAGE_SIZE = 10;
 
-// Format tanggal ringkas & ramah dibaca (locale Indonesia).
+// Format tanggal ringkas; locale tetap, sama dengan dashboard (teks UI berbahasa Inggris).
 function formatDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString("id-ID", {
+  return d.toLocaleString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -86,7 +86,10 @@ const AdminContactMessages = () => {
   );
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const totalPages = meta?.totalPages ?? 1;
+  // Minimal 1: untuk daftar kosong backend mengirim totalPages = 0
+  // (ceil(0 / limit)). Dengan 0, penjaga `page > totalPages` di bawah selalu
+  // benar dan setPage saat render berulang tanpa henti ("Too many re-renders").
+  const totalPages = Math.max(1, meta?.totalPages ?? 1);
   const total = meta?.total ?? 0;
 
   // Clamp halaman ke totalPages agar tidak terjebak di halaman kosong
@@ -96,9 +99,15 @@ const AdminContactMessages = () => {
   // React membuang hasil render ini dan langsung merender ulang dengan nilai
   // baru, sehingga halaman kosong tidak pernah sempat tampil. Versi useEffect
   // sebelumnya menimbulkan render berantai (dan sekilas halaman kosong).
-  // Guard `page > totalPages` menjamin penyesuaian ini konvergen.
-  if (page > totalPages) {
-    setPage(Math.max(1, totalPages));
+  // Guard `page > totalPages` menjamin penyesuaian ini konvergen — SELAMA
+  // totalPages >= 1 (lihat di atas): sesudah setPage(totalPages) ia salah.
+  //
+  // HANYA bila `meta` ada. Saat nomor halaman berganti, SWR belum punya data
+  // untuk kunci yang baru, jadi `meta` kosong dan totalPages jatuh ke 1. Tanpa
+  // syarat ini, menekan "Next" langsung dikembalikan ke halaman 1 sebelum
+  // halaman 2 sempat diminta — tombolnya tampak tidak berfungsi.
+  if (meta && page > totalPages) {
+    setPage(totalPages);
   }
 
   // Empty-state kontekstual: bedakan hasil filter/pencarian kosong vs benar-benar kosong.
@@ -216,7 +225,7 @@ const AdminContactMessages = () => {
                   onClick={() => changeFilter(tab.key)}
                   aria-pressed={active}
                   className={cn(
-                    "focus-visible:ring-ring rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-hidden",
+                    "focus-visible:ring-ring min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-hidden",
                     active
                       ? "bg-primary text-primary-foreground"
                       : "hover:bg-muted text-muted-foreground hover:text-foreground",
@@ -274,10 +283,14 @@ const AdminContactMessages = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.03 }}
                 className={cn(
-                  "bg-card rounded-xl border p-4 shadow-xs transition-colors",
+                  "rounded-xl border p-4 shadow-xs transition-colors",
+                  // Yang belum dibaca lebih menonjol di KEDUA tema: permukaan
+                  // kartu penuh + garis tepi tegas. (Dulu `bg-primary/3`,
+                  // yang di tema terang justru tampak lebih kusam dari yang
+                  // sudah dibaca.)
                   msg.isRead
-                    ? "border-border"
-                    : "border-primary/40 bg-primary/3",
+                    ? "border-border bg-card/50"
+                    : "border-primary/50 bg-card",
                 )}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -381,7 +394,7 @@ const AdminContactMessages = () => {
                 className="gap-1"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                Sebelumnya
+                Previous
               </Button>
               <Button
                 variant="outline"
@@ -390,7 +403,7 @@ const AdminContactMessages = () => {
                 disabled={page >= totalPages}
                 className="gap-1"
               >
-                Berikutnya
+                Next
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
@@ -417,7 +430,7 @@ const AdminContactMessages = () => {
                   {selected.subject}
                 </DialogTitle>
                 <DialogDescription className="text-muted-foreground">
-                  Dari {selected.name} • {formatDate(selected.createdAt)}
+                  From {selected.name} • {formatDate(selected.createdAt)}
                 </DialogDescription>
               </DialogHeader>
 

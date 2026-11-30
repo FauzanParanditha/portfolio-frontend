@@ -23,7 +23,15 @@ export function loginErrorMessage(err: unknown): string | null {
   if (!err.response) {
     return "Can't reach the server. Check your connection and try again.";
   }
-  if (err.response.status === 401) return "Email or password is incorrect.";
+  if (err.response.status === 401) {
+    // login() memanggil dua endpoint: POST /auth/login lalu GET /me. 401 dari
+    // /me berarti kredensialnya BENAR tetapi cookie sesi tidak tersimpan
+    // (mis. situs dan API beda domain, atau cookie Secure lewat http) —
+    // menyebutnya "password salah" akan menyesatkan.
+    return /\/me(\?|$)/.test(err.config?.url ?? "")
+      ? "Signed in, but the browser did not keep the session. The site and the API must be on the same site and served over HTTPS."
+      : "Email or password is incorrect.";
+  }
   if (err.response.status === 429) {
     return "Too many attempts. Wait a minute, then try again.";
   }
@@ -113,7 +121,7 @@ export default function LoginForm() {
       {formError ? (
         <p
           role="alert"
-          className="rounded-md border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200"
+          className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border px-3 py-2 text-sm"
         >
           {formError}
         </p>

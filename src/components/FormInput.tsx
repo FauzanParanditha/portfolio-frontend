@@ -31,7 +31,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
     const inputId = id ?? name; // idealnya name selalu ada
 
     const describedBy = [
-      hint && inputId ? `${inputId}-hint` : null,
+      hint && !error && inputId ? `${inputId}-hint` : null,
       error && inputId ? `${inputId}-error` : null,
     ]
       .filter(Boolean)
@@ -46,7 +46,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
           >
             {label}
             {required && (
-              <span aria-hidden="true" className="text-red-400">
+              <span aria-hidden="true" className="text-destructive">
                 {" "}
                 *
               </span>
@@ -63,7 +63,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
           aria-invalid={!!error}
           aria-describedby={describedBy || undefined}
           className={clsx(
-            error && "border-red-400 focus-visible:ring-red-400",
+            error && "border-destructive focus-visible:ring-destructive",
             className,
           )}
           required={required}
@@ -77,7 +77,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
         )}
 
         {error && inputId && (
-          <p id={`${inputId}-error`} className="text-xs text-red-400">
+          <p id={`${inputId}-error`} className="text-destructive text-xs">
             {error}
           </p>
         )}
