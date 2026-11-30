@@ -34,6 +34,12 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+// Baris "label — nilai" di kepala halaman (Timeline, Role).
+const metaRowClass =
+  "border-border/40 flex items-baseline justify-between gap-6 border-b pb-2";
+const metaLabelClass = "text-muted-foreground shrink-0 text-xs uppercase";
+const metaValueClass = "min-w-0 text-right text-pretty";
+
 export default async function ProjectDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const project = await getProjectBySlug(slug);
@@ -69,22 +75,25 @@ export default async function ProjectDetailPage({ params }: PageProps) {
     <div className="bg-background min-h-screen font-sans">
       {/* Header */}
       <header className="bg-background/80 sticky top-0 z-40 py-6 backdrop-blur-md">
-        <div className="container mx-auto flex items-center justify-between px-6 lg:px-12">
+        <div className="container mx-auto flex items-center justify-between gap-4 px-6 lg:px-12">
           {/* Dulu <Button onClick={router.push()}> — sekarang tautan sungguhan:
               bisa dibuka di tab baru, di-crawl, dan tidak butuh JavaScript. */}
           <Button
             variant="ghost"
             size="sm"
-            className="gap-2 transition-opacity hover:bg-transparent hover:opacity-70"
+            className="min-h-11 gap-2 transition-opacity hover:bg-transparent hover:opacity-70"
             asChild
           >
             <Link href="/projects">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to Projects
+              {/* Di ponsel tiga tautan tidak muat sebaris: "Live Demo" dulu
+                  terpotong dua baris dan ikonnya terhimpit. Teks lengkapnya
+                  tetap ada untuk pembaca layar. */}
+              Back <span className="max-sm:sr-only">to Projects</span>
             </Link>
           </Button>
 
-          <div className="flex gap-4">
+          <div className="flex shrink-0 gap-4 whitespace-nowrap">
             {repoUrl ? (
               <a
                 href={repoUrl}
@@ -92,7 +101,8 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 rel="noopener noreferrer"
                 className="flex min-h-11 items-center gap-2 text-sm font-medium tracking-wide opacity-70 transition-opacity hover:opacity-100"
               >
-                <GithubIcon className="h-4 w-4" aria-hidden="true" /> Code
+                <GithubIcon className="h-4 w-4 shrink-0" aria-hidden="true" />{" "}
+                Code
               </a>
             ) : null}
             {demoUrl ? (
@@ -102,8 +112,8 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 rel="noopener noreferrer"
                 className="flex min-h-11 items-center gap-2 text-sm font-medium tracking-wide opacity-70 transition-opacity hover:opacity-100"
               >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" /> Live
-                Demo
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />{" "}
+                Live Demo
               </a>
             ) : null}
           </div>
@@ -128,24 +138,27 @@ export default async function ProjectDetailPage({ params }: PageProps) {
               </p>
             </div>
 
-            <div className="text-foreground/80 flex flex-col gap-4 text-sm tracking-wide md:min-w-[200px]">
-              {project.timeline ? (
-                <div className="border-border/40 flex justify-between border-b pb-2">
-                  <span className="text-muted-foreground text-xs uppercase">
-                    Timeline
-                  </span>
-                  <span>{project.timeline}</span>
-                </div>
-              ) : null}
-              {project.role ? (
-                <div className="border-border/40 flex justify-between border-b pb-2">
-                  <span className="text-muted-foreground text-xs uppercase">
-                    Role
-                  </span>
-                  <span>{project.role}</span>
-                </div>
-              ) : null}
-            </div>
+            {/* Lebar kolom TETAP di layar lebar (dulu hanya `min-w`): tanpa itu
+                kolom menyusut selebar isinya, dan nilai yang panjang — mis.
+                "Lead Developer (backend & dashboard)" — menempel pada
+                labelnya. Sekarang ada jarak, label tidak ikut menyusut, dan
+                nilai yang panjang turun ke baris berikutnya, rata kanan. */}
+            {project.timeline || project.role ? (
+              <dl className="text-foreground/80 flex flex-col gap-4 text-sm tracking-wide md:w-72 md:shrink-0">
+                {project.timeline ? (
+                  <div className={metaRowClass}>
+                    <dt className={metaLabelClass}>Timeline</dt>
+                    <dd className={metaValueClass}>{project.timeline}</dd>
+                  </div>
+                ) : null}
+                {project.role ? (
+                  <div className={metaRowClass}>
+                    <dt className={metaLabelClass}>Role</dt>
+                    <dd className={metaValueClass}>{project.role}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
           </div>
         </div>
       </section>
