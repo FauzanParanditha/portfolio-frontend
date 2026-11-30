@@ -190,14 +190,16 @@ const AdminExperience = () => {
   if (error) return <div className="p-8">Failed to load experiences.</div>;
 
   return (
-    <div className="p-8">
+    <div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="mb-2 text-3xl font-bold text-black">Experience</h1>
+            <h1 className="mb-1 text-2xl font-semibold tracking-tight">
+              Experience
+            </h1>
             <p className="text-muted-foreground">Manage your work experience</p>
           </div>
           <Button onClick={addExperience} className="gap-2">
@@ -213,7 +215,7 @@ const AdminExperience = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="border-border bg-card rounded-xl border bg-white p-6 shadow-md"
+              className="border-border bg-card rounded-xl border p-6 shadow-md"
             >
               <div className="mb-4 flex items-center justify-between">
                 <div className="text-muted-foreground flex items-center gap-2">
@@ -230,7 +232,7 @@ const AdminExperience = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    className="gap-2 bg-white"
+                    className="gap-2"
                     onClick={() => handleSaveCard(experience, index)}
                     disabled={savingId === experience.id}
                   >
@@ -341,7 +343,6 @@ const AdminExperience = () => {
                         e.target.value,
                       )
                     }
-                    className="bg-white"
                     placeholder="Describe your role and achievements..."
                     rows={3}
                   />
@@ -360,7 +361,6 @@ const AdminExperience = () => {
                     }
                     placeholder={"BACKEND\nFRONTEND\nCI/CD"}
                     rows={4}
-                    className="bg-white"
                   />
                 </div>
 
@@ -378,7 +378,7 @@ const AdminExperience = () => {
                           key={type}
                           className="border-border rounded-lg border p-3"
                         >
-                          <div className="mb-2 text-sm font-medium text-black capitalize">
+                          <div className="text-foreground mb-2 text-sm font-medium capitalize">
                             {type}
                           </div>
 
@@ -412,13 +412,13 @@ const AdminExperience = () => {
           ))}
 
           {formData.length === 0 && (
-            <div className="border-border bg-card rounded-xl border border-dashed bg-white p-12 text-center">
-              <p className="mb-4 text-black">No experience entries yet</p>
+            <div className="border-border bg-card rounded-xl border border-dashed p-12 text-center">
+              <p className="text-foreground mb-4">No experience entries yet</p>
               <Button
                 type="button"
                 variant="outline"
                 onClick={addExperience}
-                className="gap-2 bg-white"
+                className="gap-2"
               >
                 <Plus className="h-4 w-4" />
                 Add Your First Experience

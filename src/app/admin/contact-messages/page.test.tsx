@@ -53,21 +53,17 @@ describe("Halaman AdminContactMessages", () => {
     render(<AdminContactMessages />);
 
     expect(
-      screen.getByRole("heading", { name: "Pesan" }),
+      screen.getByRole("heading", { name: "Messages" }),
     ).toBeInTheDocument();
     // Tab filter status tersedia.
-    expect(
-      screen.getByRole("button", { name: "Belum dibaca" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Sudah dibaca" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unread" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Read" })).toBeInTheDocument();
   });
 
   it("menampilkan empty state saat tidak ada pesan", () => {
     render(<AdminContactMessages />);
 
-    expect(screen.getByText("Belum ada pesan")).toBeInTheDocument();
+    expect(screen.getByText("No messages yet")).toBeInTheDocument();
   });
 
   it("menampilkan skeleton loading (tanpa empty state) saat memuat", () => {
@@ -76,7 +72,7 @@ describe("Halaman AdminContactMessages", () => {
     );
     render(<AdminContactMessages />);
 
-    expect(screen.queryByText("Belum ada pesan")).not.toBeInTheDocument();
+    expect(screen.queryByText("No messages yet")).not.toBeInTheDocument();
   });
 
   it("menampilkan pesan error saat gagal memuat", () => {
@@ -86,7 +82,7 @@ describe("Halaman AdminContactMessages", () => {
     render(<AdminContactMessages />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Gagal memuat pesan",
+      "Messages could not be loaded",
     );
   });
 
@@ -105,16 +101,18 @@ describe("Halaman AdminContactMessages", () => {
     // Badge status "Belum dibaca" muncul untuk pesan yang belum dibaca.
     // Teks "Belum dibaca" juga dipakai tab filter (button), jadi kita pastikan
     // ada yang berupa badge (span), bukan hanya tombol filter.
-    const belumDibaca = screen.getAllByText("Belum dibaca");
+    const belumDibaca = screen.getAllByText("Unread");
     expect(belumDibaca.some((el) => el.tagName === "SPAN")).toBe(true);
     // Tombol aksi (tandai dibaca & hapus) tersedia via aria-label.
     expect(
       screen.getByRole("button", {
-        name: "Tandai pesan dari Budi Santoso sebagai dibaca",
+        name: "Mark the message from Budi Santoso as read",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Hapus pesan dari Budi Santoso" }),
+      screen.getByRole("button", {
+        name: "Delete the message from Budi Santoso",
+      }),
     ).toBeInTheDocument();
   });
 });

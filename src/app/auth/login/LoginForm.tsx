@@ -1,115 +1,137 @@
 "use client";
 
-import AnimatedCard from "@/components/AnimatedCard";
-import { TextGenerateEffectLoop } from "@/components/beauty/TextGenerateEffect";
 import FormInput from "@/components/FormInput";
-import FullScreenLoader from "@/components/FullScreenLoader";
 import PasswordInput from "@/components/PasswordInput";
+import { Button } from "@/components/ui/button";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useGuestRedirect } from "@/hooks/use-guest-redirects";
-import { toast } from "@/hooks/use-toast";
 import { handleAxiosError } from "@/lib/handleAxiosError";
 import { loginSchema } from "@/schema/loginSchema";
-import Link from "next/link";
-import { useState } from "react";
+import axios from "axios";
+import { Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
 
-export const metadata = {
-  title: "Login | Page",
-};
+type FieldErrors = { email?: string; password?: string };
 
-export default function LoginFormPage() {
+/**
+ * Pesan untuk kegagalan login yang memang diharapkan terjadi. Ditampilkan DI
+ * DALAM form (dekat tombol), bukan hanya sebagai toast yang hilang sendiri.
+ * `null` = galat lain, serahkan ke handleAxiosError.
+ */
+export function loginErrorMessage(err: unknown): string | null {
+  if (!axios.isAxiosError(err)) return null;
+  if (!err.response) {
+    return "Can't reach the server. Check your connection and try again.";
+  }
+  if (err.response.status === 401) return "Email or password is incorrect.";
+  if (err.response.status === 429) {
+    return "Too many attempts. Wait a minute, then try again.";
+  }
+  return null;
+}
+
+export default function LoginForm() {
+  // Sudah punya sesi → langsung ke tujuan (`?redirect` atau /admin).
   useGuestRedirect();
 
   const { login } = useAdminAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setFormError(null);
 
     const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
-      result.error.issues.forEach((issue) => {
-        toast({
-          title: `${String(issue.path?.[0] ?? "form")}: ${issue.message}`,
-        });
-      });
-      setLoading(false);
+      const next: FieldErrors = {};
+      for (const issue of result.error.issues) {
+        const field = issue.path[0];
+        if ((field === "email" || field === "password") && !next[field]) {
+          next[field] = issue.message;
+        }
+      }
+      setErrors(next);
+      // Fokus ke field pertama yang salah supaya pesannya langsung terbaca.
+      (next.email ? emailRef : passwordRef).current?.focus();
       return;
     }
+    setErrors({});
 
+    setSubmitting(true);
     try {
-      const res = await login(email, password);
-      toast({
-        title: "Login berhasil!",
-        description: "Selamat Datang Kembali",
-        variant: "success",
-      });
-      // (opsional) redirect di sini kalau perlu
+      // Berhasil → useGuestRedirect di atas yang memindahkan halaman.
+      await login(email, password);
     } catch (err) {
-      handleAxiosError(err);
+      const message = loginErrorMessage(err);
+      if (message) {
+        setFormError(message);
+        passwordRef.current?.focus();
+      } else {
+        handleAxiosError(err);
+      }
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-blue-100 to-purple-100 px-4">
-      {/* Hapus <title> karena sudah ada metadata */}
+    // noValidate: validasi dan pesannya dikerjakan sendiri di atas, supaya
+    // tampil konsisten dan dalam satu bahasa di semua peramban.
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <FormInput
+        ref={emailRef}
+        name="email"
+        label="Email"
+        type="email"
+        inputMode="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        error={errors.email}
+        className="h-11"
+      />
+      <PasswordInput
+        ref={passwordRef}
+        name="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoComplete="current-password"
+        required
+        error={errors.password}
+        className="h-11"
+      />
 
-      <AnimatedCard className="w-full max-w-md space-y-6">
-        <div className="flex justify-center">
-          <TextGenerateEffectLoop
-            words="Login"
-            as="h1"
-            className="text-balance"
-            colorClass="text-cyan-600 "
-            cycleDuration={2.6}
-            staggerDelay={0.06}
-            weights={{ fadeIn: 0.25, hold: 0.5, fadeOut: 0.25 }}
-            repeatGap={0.25}
-          />
-        </div>
+      {formError ? (
+        <p
+          role="alert"
+          className="rounded-md border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200"
+        >
+          {formError}
+        </p>
+      ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <FormInput
-            name="email"
-            label="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            required
-            className="bg-white text-black"
-          />
-          <PasswordInput
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-            className="bg-white text-black"
-          />
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center rounded-md bg-cyan-600 py-2 text-white transition hover:bg-cyan-700 disabled:opacity-60"
-          >
-            {loading ? <FullScreenLoader /> : "Login"}
-          </button>
-        </form>
-
-        <div className="text-center text-sm">
-          <Link
-            href="/auth/forgot-password"
-            className="text-cyan-600 hover:underline"
-          >
-            Lupa password?
-          </Link>
-        </div>
-      </AnimatedCard>
-    </div>
+      <Button type="submit" disabled={submitting} className="h-11 w-full">
+        {submitting ? (
+          <>
+            <Loader2
+              aria-hidden="true"
+              className="animate-spin motion-reduce:animate-none"
+            />
+            Signing in…
+          </>
+        ) : (
+          "Sign in"
+        )}
+      </Button>
+    </form>
   );
 }

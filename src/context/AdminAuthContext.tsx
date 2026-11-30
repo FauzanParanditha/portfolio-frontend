@@ -59,7 +59,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       await publicClient.post(
         "/auth/login",
         { email, password },
-        { withCredentials: true },
+        // Galat login ditampilkan form itu sendiri (lihat LoginForm).
+        { withCredentials: true, skipErrorToast: true },
       );
 
       const me = await adminClient.get("/me");

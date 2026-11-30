@@ -38,14 +38,19 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
       .join(" ");
 
     return (
-      <div className={clsx("space-y-1", containerClassName)}>
+      <div className={clsx("space-y-1.5", containerClassName)}>
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-gray-700"
+            className="text-foreground block text-sm font-medium"
           >
             {label}
-            {required && <span className="text-xs text-red-800"> *</span>}
+            {required && (
+              <span aria-hidden="true" className="text-red-400">
+                {" "}
+                *
+              </span>
+            )}
           </label>
         )}
 
@@ -58,7 +63,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
           aria-invalid={!!error}
           aria-describedby={describedBy || undefined}
           className={clsx(
-            error && "border-red-500 focus-visible:ring-red-500",
+            error && "border-red-400 focus-visible:ring-red-400",
             className,
           )}
           required={required}
@@ -66,13 +71,13 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
         />
 
         {hint && !error && inputId && (
-          <p id={`${inputId}-hint`} className="text-xs text-gray-500">
+          <p id={`${inputId}-hint`} className="text-muted-foreground text-xs">
             {hint}
           </p>
         )}
 
         {error && inputId && (
-          <p id={`${inputId}-error`} className="text-xs text-red-500">
+          <p id={`${inputId}-error`} className="text-xs text-red-400">
             {error}
           </p>
         )}

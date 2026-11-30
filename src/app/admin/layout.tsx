@@ -2,6 +2,7 @@
 
 import { Sidebar } from "@/components/admin/Sidebar";
 import { Topbar } from "@/components/admin/TopBar";
+import FullScreenLoader from "@/components/FullScreenLoader";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -11,34 +12,43 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user } = useAdminAuth();
+  const { user, loading, isAuthenticated } = useAdminAuth();
   const router = useRouter();
   const role = user?.role;
 
   useEffect(() => {
-    if (!user) router.push("/auth/login");
-  }, [user, router]);
+    // TUNGGU pengecekan sesi (/me) selesai. Dulu pengalihan terjadi begitu
+    // `user` kosong — padahal ia selalu kosong selama /me masih berjalan —
+    // sehingga memuat ulang /admin/projects melempar ke login lalu kembali
+    // ke /admin: halaman yang sedang dibuka hilang.
+    if (loading || isAuthenticated) return;
 
-  if (!user) return null;
+    // Bawa alamat asal, supaya sesudah login kembali ke halaman yang sama
+    // (halaman login menyaringnya lewat sanitizeInternalPath).
+    const asal = window.location.pathname + window.location.search;
+    router.replace(`/auth/login?redirect=${encodeURIComponent(asal)}`);
+  }, [loading, isAuthenticated, router]);
+
+  if (loading) return <FullScreenLoader />;
+  if (!isAuthenticated) return null; // sedang dialihkan
 
   return (
-    <div className="min-h-screen min-w-fit bg-gray-100 text-gray-900">
-      <div className="grid grid-cols-1 gap-3 p-2 md:grid-cols-[280px_1fr] md:p-3">
-        {/* Sidebar permanen hanya di desktop */}
-        <aside className="/60 hidden rounded-xl border bg-white/80 p-3 backdrop-blur-sm md:sticky md:top-3 md:block md:h-[calc(100vh-24px)] md:rounded-2xl">
-          <Sidebar role={role} />
-        </aside>
+    // [color-scheme:dark]: kontrol bawaan peramban (pemilih tanggal, kotak
+    // centang, scrollbar) ikut gelap — tanpa itu ikon kalender tak terlihat.
+    <div className="bg-background text-foreground min-h-dvh accent-white [color-scheme:dark] md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+      {/* Sidebar tetap hanya di layar lebar; di ponsel ia menjadi laci. */}
+      <aside className="border-border bg-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh border-r md:block">
+        <Sidebar role={role} />
+      </aside>
 
-        {/* Kolom kanan */}
-        <div className="flex min-h-[calc(100vh-16px)] flex-col gap-2 md:min-h-[calc(100vh-24px)] md:gap-3">
-          <header className="/60 rounded-xl border bg-white/80 px-3 py-2 backdrop-blur-sm md:rounded-2xl">
-            <Topbar role={role} />
-          </header>
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <header className="border-border bg-background sticky top-0 z-20 border-b">
+          <Topbar role={role} />
+        </header>
 
-          <main className="/60 flex-1 overflow-auto rounded-2xl border bg-white/80 p-3 md:rounded-3xl md:p-4">
-            {children}
-          </main>
-        </div>
+        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        </main>
       </div>
     </div>
   );

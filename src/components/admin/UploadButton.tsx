@@ -39,7 +39,7 @@ interface UploadButtonProps {
 export function UploadButton({
   onUploaded,
   accept = "image/*",
-  label = "Unggah",
+  label = "Upload",
   className,
 }: UploadButtonProps) {
   const inputId = useId();
@@ -62,8 +62,8 @@ export function UploadButton({
       const url = res.data?.data?.url;
       if (!url) {
         toast({
-          title: "Unggahan gagal",
-          description: "Server tidak mengembalikan URL berkas.",
+          title: "Upload failed",
+          description: "The server did not return a file URL.",
           variant: "destructive",
         });
         return;
@@ -102,7 +102,7 @@ export function UploadButton({
         onClick={() => inputRef.current?.click()}
       >
         <Upload className="h-4 w-4" aria-hidden="true" />
-        {busy ? "Mengunggah..." : label}
+        {busy ? "Uploading…" : label}
       </Button>
     </>
   );

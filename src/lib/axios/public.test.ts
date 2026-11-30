@@ -34,6 +34,23 @@ describe("interceptor publicClient", () => {
     mockToast.mockReset();
   });
 
+  it("skipErrorToast: pemanggil menampilkan galatnya sendiri, tanpa toast kedua", async () => {
+    await expect(
+      publicClient.post(
+        "/auth/login",
+        {},
+        { adapter: failWith(401), skipErrorToast: true },
+      ),
+    ).rejects.toMatchObject({ response: { status: 401 } });
+    expect(mockToast).not.toHaveBeenCalled();
+
+    // Tanpa penanda itu perilaku lama tetap: toast generik muncul.
+    await expect(
+      publicClient.post("/auth/login", {}, { adapter: failWith(401) }),
+    ).rejects.toMatchObject({ response: { status: 401 } });
+    expect(mockToast).toHaveBeenCalledTimes(1);
+  });
+
   it("429: tidak memunculkan toast (ditangani pemanggil) tapi tetap reject", async () => {
     await expect(
       publicClient.post("/contact-messages", {}, { adapter: failWith(429) }),

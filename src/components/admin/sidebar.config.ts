@@ -21,7 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     key: "experiences",
     href: "/admin/experiences",
-    label: "Experiences",
+    label: "Experience",
     icon: Briefcase,
   },
   {
@@ -39,7 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     key: "contact-messages",
     href: "/admin/contact-messages",
-    label: "Pesan",
+    label: "Messages",
     icon: Mail,
   },
 ];
