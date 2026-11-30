@@ -115,4 +115,28 @@ describe("Halaman AdminContactMessages", () => {
       }),
     ).toBeInTheDocument();
   });
+
+  // Kejadian di produksi: kotak masuk KOSONG. Backend menghitung totalPages =
+  // ceil(total / limit) = 0, sedangkan halaman menjaga `page > totalPages`
+  // dengan setPage saat render — untuk 0 penjaga itu selalu benar, React
+  // berhenti dengan "Too many re-renders", dan yang terlihat hanyalah layar
+  // galat. Test lain memakai `meta: undefined`, jadi tidak pernah menyentuhnya.
+  it("kotak masuk kosong dengan totalPages 0 dari backend tetap tampil", () => {
+    mockUseAdminContactMessages.mockReturnValue(
+      hookReturn({
+        messages: [],
+        meta: {
+          total: 0,
+          totalPages: 0,
+          page: 1,
+          limit: 10,
+          hasMore: false,
+          q: "",
+        },
+      }),
+    );
+
+    expect(() => render(<AdminContactMessages />)).not.toThrow();
+    expect(screen.getByText("No messages yet")).toBeInTheDocument();
+  });
 });

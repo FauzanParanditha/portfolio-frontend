@@ -86,7 +86,10 @@ const AdminContactMessages = () => {
   );
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const totalPages = meta?.totalPages ?? 1;
+  // Minimal 1: untuk daftar kosong backend mengirim totalPages = 0
+  // (ceil(0 / limit)). Dengan 0, penjaga `page > totalPages` di bawah selalu
+  // benar dan setPage saat render berulang tanpa henti ("Too many re-renders").
+  const totalPages = Math.max(1, meta?.totalPages ?? 1);
   const total = meta?.total ?? 0;
 
   // Clamp halaman ke totalPages agar tidak terjebak di halaman kosong
@@ -96,9 +99,10 @@ const AdminContactMessages = () => {
   // React membuang hasil render ini dan langsung merender ulang dengan nilai
   // baru, sehingga halaman kosong tidak pernah sempat tampil. Versi useEffect
   // sebelumnya menimbulkan render berantai (dan sekilas halaman kosong).
-  // Guard `page > totalPages` menjamin penyesuaian ini konvergen.
+  // Guard `page > totalPages` menjamin penyesuaian ini konvergen — SELAMA
+  // totalPages >= 1 (lihat di atas): sesudah setPage(totalPages) ia salah.
   if (page > totalPages) {
-    setPage(Math.max(1, totalPages));
+    setPage(totalPages);
   }
 
   // Empty-state kontekstual: bedakan hasil filter/pencarian kosong vs benar-benar kosong.
