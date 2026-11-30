@@ -98,6 +98,9 @@ Auth memakai **cookie HttpOnly `access_token`** yang di-set backend. Karena Http
   lucide-react v1 **tidak lagi memuat ikon brand**; GitHub & LinkedIn disediakan lokal di
   [src/components/icons/BrandIcons.tsx](src/components/icons/BrandIcons.tsx).
 - Menu sidebar admin: tambah/ubah hanya di [src/components/admin/sidebar.config.ts](src/components/admin/sidebar.config.ts).
+- **Area admin dan `/auth/*` memakai token tema** (`bg-background`, `bg-card`, `border-border`, `text-foreground`, `text-muted-foreground`) — tema situs gelap. Jangan menulis warna terang langsung (`bg-white`, `text-black`, `text-zinc-900`): di atas latar gelap hasilnya tak terbaca. Kerangka: [src/app/admin/layout.tsx](src/app/admin/layout.tsx) (sidebar + bilah atas; laci di ponsel memakai `Sidebar` yang sama) dan [src/components/auth/AuthShell.tsx](src/components/auth/AuthShell.tsx) untuk ketiga halaman auth.
+- **Tanda merek & favicon** adalah gambar yang sama di dua tempat: [src/components/BrandMark.tsx](src/components/BrandMark.tsx) dan [src/app/icon.svg](src/app/icon.svg) (test menahan keduanya agar sama). `favicon.ico` dan `apple-icon.png` dibuat dari `icon.svg` — bila bentuknya diubah, buat ulang keduanya.
+- **Galat form**: tampilkan di dalam form (pesan di bawah field, `role="alert"` untuk galat server). Request yang galatnya ditampilkan sendiri oleh pemanggil memakai `{ skipErrorToast: true }` pada `publicClient`, supaya interceptor tidak menambah toast kedua.
 
 ### Validasi & Error
 - Validasi form pakai **Zod** ([src/schema/](src/schema/)). Ekspor juga tipe via `z.infer`.
