@@ -127,4 +127,57 @@ describe("Halaman detail proyek — penyaringan URL", () => {
       screen.getByRole("heading", { name: "Gallery" }),
     ).toBeInTheDocument();
   });
+
+  // jsdom tidak menghitung tata letak, jadi yang dijaga adalah kelas yang
+  // mencegah label dan nilai bertabrakan (lihat komentar di halamannya).
+  it("Timeline dan Role: label dan nilai yang panjang tidak bertabrakan", async () => {
+    await renderPage(
+      makeProject({
+        timeline: "Oct 2024 – present",
+        role: "Lead Developer (backend & dashboard)",
+      }),
+    );
+
+    const label = screen.getByText("Role");
+    const nilai = screen.getByText("Lead Developer (backend & dashboard)");
+    // Label dan nilai terikat secara semantik.
+    expect(label.tagName).toBe("DT");
+    expect(nilai.tagName).toBe("DD");
+
+    const baris = label.parentElement as HTMLElement;
+    expect(baris).toContainElement(nilai);
+    expect(baris.className).toMatch(/\bgap-\d/); // selalu ada jarak
+    expect(label).toHaveClass("shrink-0"); // label tidak terhimpit
+    expect(nilai).toHaveClass("min-w-0", "text-right"); // nilai boleh turun baris
+
+    // Kolomnya berlebar tetap di layar lebar, bukan selebar isinya.
+    const kolom = baris.parentElement as HTMLElement;
+    expect(kolom.tagName).toBe("DL");
+    expect(kolom.className).toMatch(/\bmd:w-\d/);
+    expect(kolom).toHaveClass("md:shrink-0");
+  });
+
+  it("tanpa timeline dan role, daftar kosongnya tidak dirender", async () => {
+    const { container } = await renderPage(makeProject());
+    expect(container.querySelector("dl")).toBeNull();
+  });
+
+  it("bilah atas: tautan aksi tidak terpotong, dan 'Back' tetap bernama lengkap", async () => {
+    await renderPage(
+      makeProject({
+        repoUrl: "https://github.com/user/repo",
+        demoUrl: "https://demo.example.com",
+      }),
+    );
+
+    // Di ponsel hanya "Back" yang terlihat, tetapi nama tautannya tetap utuh.
+    expect(
+      screen.getByRole("link", { name: "Back to Projects" }),
+    ).toHaveAttribute("href", "/projects");
+
+    const demo = screen.getByRole("link", { name: /live demo/i });
+    const aksi = demo.parentElement as HTMLElement;
+    expect(aksi).toHaveClass("shrink-0", "whitespace-nowrap");
+    expect(demo.querySelector("svg")).toHaveClass("shrink-0");
+  });
 });
