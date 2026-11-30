@@ -31,7 +31,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
     const inputId = id ?? name; // idealnya name selalu ada
 
     const describedBy = [
-      hint && inputId ? `${inputId}-hint` : null,
+      hint && !error && inputId ? `${inputId}-hint` : null,
       error && inputId ? `${inputId}-error` : null,
     ]
       .filter(Boolean)

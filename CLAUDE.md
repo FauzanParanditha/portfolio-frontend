@@ -83,10 +83,10 @@ src/
 Auth memakai **cookie HttpOnly `access_token`** yang di-set backend. Karena HttpOnly, **JS tidak bisa & tidak boleh membaca/menulis token**. Browser mengirim cookie otomatis lewat `withCredentials: true`. **Jangan** simpan/lampirkan token via JS (tidak ada `js-cookie`/`cookies-next` untuk access token, tidak ada `Authorization: Bearer` manual).
 - **Login**: `POST /auth/login` (dengan credentials) → backend men-set cookie `access_token` (HttpOnly, Path=/, SameSite=Lax, Secure di prod). Body memang berisi `{ data: { token, tokenType, expiresIn } }` tapi **diabaikan** (token tidak disimpan). Status auth ditentukan dengan memanggil `GET /me`.
 - **Restore sesi** (saat load): `GET /me` (cookie dikirim otomatis). Sukses → user diisi ke state React (in-memory); `401` → tidak terautentikasi.
-- **Refresh saat 401**: `adminClient` memanggil `POST /auth/refresh` **sekali** (cookie dikirim otomatis, tanpa header manual; backend merotasi cookie). Sukses → ulangi request asli. Gagal → `POST /auth/logout` (best-effort), bersihkan state user in-memory, redirect ke `/auth/login`.
-- **Logout**: `POST /auth/logout` (dengan credentials) agar backend menghapus cookie → bersihkan state user → redirect `/auth/login`. **Jangan** coba hapus cookie via JS (HttpOnly).
+- **Refresh saat 401**: `adminClient` memanggil `POST /auth/refresh` **sekali** (cookie dikirim otomatis, tanpa header manual; backend merotasi cookie). Sukses → ulangi request asli. Gagal → `POST /auth/logout` (best-effort), lalu muat-ulang penuh ke `/auth/login?redirect=<halaman asal>`.
+- **Logout**: `POST /auth/logout` (dengan credentials) agar backend menghapus cookie → muat-ulang penuh ke `/auth/login` (itu yang membuang state; `user` tidak dikosongkan lebih dulu supaya layout tidak ikut mengalihkan). **Jangan** coba hapus cookie via JS (HttpOnly).
 - User object disimpan di **React state/context (in-memory)** — hanya token yang pindah ke cookie HttpOnly.
-- Proteksi route admin saat ini **client-side** ([src/components/AdminGuard.tsx](src/components/AdminGuard.tsx) + cek `user` di [src/app/admin/layout.tsx](src/app/admin/layout.tsx)). Ini hanya menyembunyikan UI — keamanan nyata wajib ditegakkan backend.
+- Proteksi route admin di sisi klien ada di [src/app/admin/layout.tsx](src/app/admin/layout.tsx) (plus gerbang cookie di `src/proxy.ts`): menunggu pengecekan sesi (`loading`), mengalihkan ke `/auth/login?redirect=…` bila tanpa sesi, dan menampilkan "Can't reach the server" + coba lagi bila sesi tidak bisa diperiksa (`unreachable`) — jangan mengalihkan pada keadaan itu. Ini hanya menyembunyikan UI — keamanan nyata wajib ditegakkan backend.
 
 ### UI / Styling
 - **Tailwind CSS v4** + `cn()` dari [src/lib/utils.ts](src/lib/utils.ts) untuk menggabung class.

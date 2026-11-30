@@ -70,7 +70,7 @@ export function UploadButton({
       }
 
       onUploaded(url);
-      toast({ title: "Berkas terunggah", description: file.name });
+      toast({ title: "File uploaded", description: file.name });
     } catch (err) {
       handleAxiosError(err);
     } finally {

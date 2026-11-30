@@ -29,11 +29,11 @@ import { useEffect, useState } from "react";
 
 const PAGE_SIZE = 10;
 
-// Format tanggal ringkas & ramah dibaca (locale Indonesia).
+// Format tanggal ringkas; locale tetap, sama dengan dashboard (teks UI berbahasa Inggris).
 function formatDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString("id-ID", {
+  return d.toLocaleString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -216,7 +216,7 @@ const AdminContactMessages = () => {
                   onClick={() => changeFilter(tab.key)}
                   aria-pressed={active}
                   className={cn(
-                    "focus-visible:ring-ring rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-hidden",
+                    "focus-visible:ring-ring min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-hidden",
                     active
                       ? "bg-primary text-primary-foreground"
                       : "hover:bg-muted text-muted-foreground hover:text-foreground",
@@ -381,7 +381,7 @@ const AdminContactMessages = () => {
                 className="gap-1"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                Sebelumnya
+                Previous
               </Button>
               <Button
                 variant="outline"
@@ -390,7 +390,7 @@ const AdminContactMessages = () => {
                 disabled={page >= totalPages}
                 className="gap-1"
               >
-                Berikutnya
+                Next
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
@@ -417,7 +417,7 @@ const AdminContactMessages = () => {
                   {selected.subject}
                 </DialogTitle>
                 <DialogDescription className="text-muted-foreground">
-                  Dari {selected.name} • {formatDate(selected.createdAt)}
+                  From {selected.name} • {formatDate(selected.createdAt)}
                 </DialogDescription>
               </DialogHeader>
 
