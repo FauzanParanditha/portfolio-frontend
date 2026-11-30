@@ -278,10 +278,14 @@ const AdminContactMessages = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.03 }}
                 className={cn(
-                  "bg-card rounded-xl border p-4 shadow-xs transition-colors",
+                  "rounded-xl border p-4 shadow-xs transition-colors",
+                  // Yang belum dibaca lebih menonjol di KEDUA tema: permukaan
+                  // kartu penuh + garis tepi tegas. (Dulu `bg-primary/3`,
+                  // yang di tema terang justru tampak lebih kusam dari yang
+                  // sudah dibaca.)
                   msg.isRead
-                    ? "border-border"
-                    : "border-primary/40 bg-primary/3",
+                    ? "border-border bg-card/50"
+                    : "border-primary/50 bg-card",
                 )}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">

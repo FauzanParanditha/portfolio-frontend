@@ -122,6 +122,14 @@ src/
 - Penggabungan className memakai helper `cn()` (`src/lib/utils.ts`).
 - Menu sidebar admin diatur terpusat di `src/components/admin/sidebar.config.ts`.
 
+## Tema (terang / gelap / ikut sistem)
+
+- Hanya **area kerja** (`/admin`, `/auth/*`) yang bertema. Halaman publik sengaja tetap gelap.
+- Pilihan disimpan di `localStorage` (`app-theme`); tanpa pilihan = mengikuti perangkat. Logikanya di `src/lib/theme.ts`, dipasang sebagai `<html data-theme="light|dark">` oleh skrip di `<head>` (sebelum paint) dan dijaga `ThemeController`.
+- Warnanya token di `src/app/globals.css` (blok `:root[data-theme=...]`). Di area kerja pakai kelas token (`bg-card`, `text-muted-foreground`, `outline-ring`, …), **jangan** `text-white` / `bg-black` / `text-zinc-*`: warna itu tidak ikut berganti tema. Bila memang perlu warna khusus satu tema, pakai varian `light:`.
+- Varian `app:` = gaya yang hanya berlaku di area kerja (dipakai `Button`, `Input`, `Dialog`), supaya halaman publik tidak ikut berubah.
+- `src/app/theme-tokens.test.ts` menjaga dua hal: tiap tema mendefinisikan token yang sama, dan pasangan teks/latar lolos kontras WCAG AA.
+
 Untuk panduan teknis lebih lengkap (termasuk catatan keamanan & jebakan umum), lihat [CLAUDE.md](CLAUDE.md).
 
 ## Deploy & operasional

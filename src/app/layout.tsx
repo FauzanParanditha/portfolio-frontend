@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { INTRO_SESSION_SCRIPT } from "@/lib/intro";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { TOUR_MODE_SCRIPT } from "@/lib/tour/mode";
 import "./globals.css";
 import Providers from "./Providers";
@@ -98,19 +99,22 @@ export default function RootLayout({
 }>) {
   return (
     // suppressHydrationWarning HANYA untuk atribut <html> itu sendiri, bukan
-    // isinya. Dibutuhkan karena dua skrip inline di <head> menyetel atribut
-    // pada <html> sebelum React hidrasi — `data-tour-mode` dan
-    // `data-intro="seen"` — sehingga atribut di klien memang sengaja berbeda
+    // isinya. Dibutuhkan karena skrip inline di <head> menyetel atribut
+    // pada <html> sebelum React hidrasi — `data-tour-mode`,
+    // `data-intro="seen"`, dan `data-theme` — sehingga atribut di klien memang sengaja berbeda
     // dari yang dirender server. Ini pola yang sama dipakai skrip anti-kedip
     // tema. Cakupannya satu tingkat, jadi ketidakcocokan sungguhan di dalam
     // pohon tetap dilaporkan.
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* Dua atribut dipasang pada <html> SEBELUM paint:
+        {/* Tiga atribut dipasang pada <html> SEBELUM paint:
             - `data-tour-mode`: pilihan tampilan beranda (3D / ringkas), supaya
               halaman tidak tampil di tata letak bawaan lalu melompat;
             - `data-intro="seen"`: intro pembuka sudah tampil di sesi ini,
-              supaya kunjungan berikutnya langsung melihat isi.
+              supaya kunjungan berikutnya langsung melihat isi;
+            - `data-theme`: tema terang/gelap area kerja (/admin, /auth),
+              supaya pengguna tema terang tidak melihat halaman gelap dulu.
+              Hanya dipasang di jalur itu — halaman publik tetap gelap.
 
             Sengaja <script> inline biasa, bukan <Script beforeInteractive>:
             di App Router yang terakhir hanya mengantre ke `self.__next_s` dan
@@ -124,6 +128,7 @@ export default function RootLayout({
             pernah disisipkan React (yang tidak akan mengeksekusinya). */}
         <script dangerouslySetInnerHTML={{ __html: TOUR_MODE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeController } from "@/components/theme/ThemeController";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { AdminAuthProvider } from "@/context/AdminAuthContext";
@@ -24,6 +25,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       {/* Hormati preferensi sistem "reduce motion": animasi framer-motion
           (y/scale/opacity) otomatis diredam saat user memintanya. */}
       <MotionConfig reducedMotion="user">
+        <ThemeController />
         <Toaster />
         <Sonner />
         <AdminAuthProvider>{children}</AdminAuthProvider>

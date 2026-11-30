@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Role } from "@/context/AdminAuthContext";
 import { Menu } from "lucide-react";
@@ -59,7 +60,8 @@ export function Topbar({ role }: { role?: Role }) {
         ) : null}
       </p>
 
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center">
+        <ThemeToggle />
         <UserMenu />
       </div>
     </div>

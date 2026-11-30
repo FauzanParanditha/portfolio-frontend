@@ -105,10 +105,10 @@ const AdminOverview = () => {
             <li key={stat.label}>
               <Link
                 href={stat.href}
-                className={`${cardClass} group hover:border-foreground/40 block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
+                className={`${cardClass} group hover:border-foreground/40 focus-visible:outline-ring block focus-visible:outline-2 focus-visible:outline-offset-2`}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="eyebrow flex items-center gap-2">
+                  <span className="eyebrow light:text-zinc-600 flex items-center gap-2">
                     <stat.icon aria-hidden="true" className="size-4" />
                     {stat.label}
                   </span>
@@ -133,7 +133,7 @@ const AdminOverview = () => {
                       {stat.attention ? (
                         <span
                           aria-hidden="true"
-                          className="size-2 shrink-0 rounded-full bg-amber-400"
+                          className="light:bg-amber-500 size-2 shrink-0 rounded-full bg-amber-400"
                         />
                       ) : null}
                       <span className={stat.attention ? "text-foreground" : ""}>

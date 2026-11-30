@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import { NAV_ITEMS, NavItem } from "./sidebar.config";
 
 export const adminFocusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /**
  * Apakah `item` (atau salah satu anaknya) adalah halaman yang sedang dibuka.

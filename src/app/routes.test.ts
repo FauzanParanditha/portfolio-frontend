@@ -62,6 +62,11 @@ describe("rute beranda", () => {
     expect(head).toContain(
       "<script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_SCRIPT }} />",
     );
+    // Tema area kerja: tanpa ini pengguna tema terang melihat halaman gelap
+    // sekejap di setiap pemuatan /admin dan /auth.
+    expect(head).toContain(
+      "<script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />",
+    );
     expect(layout).not.toMatch(/from "next\/script"/);
     // Sebagai JSX (komentar boleh menyebut namanya).
     expect(layout).not.toMatch(/<Script\s+(id|strategy)=/);

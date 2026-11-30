@@ -52,7 +52,7 @@ export default function AdminLayout({
             <Button onClick={retry}>Try again</Button>
             <Link
               href="/"
-              className="text-muted-foreground hover:text-foreground flex min-h-11 items-center rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex min-h-11 items-center rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               Back to site
             </Link>
@@ -64,14 +64,14 @@ export default function AdminLayout({
   if (!isAuthenticated) return null; // sedang dialihkan
 
   return (
-    <div className="bg-background text-foreground min-h-dvh accent-white md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="bg-background text-foreground accent-primary min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       {/* Sidebar tetap hanya di layar lebar; di ponsel ia menjadi laci. */}
       <aside className="border-border bg-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh border-r md:block">
         <Sidebar role={role} />
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="border-border bg-background sticky top-0 z-20 border-b">
+        <header className="border-border bg-background/85 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-20 border-b backdrop-blur">
           <Topbar role={role} />
         </header>
 
