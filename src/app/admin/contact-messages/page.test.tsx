@@ -6,7 +6,8 @@ import type { ContactMessage } from "@/types/contact";
 // Mock hook data agar komponen dirender tanpa jaringan/SWR.
 const mockUseAdminContactMessages = vi.fn();
 vi.mock("@/hooks/use-admin-contact-messages", () => ({
-  useAdminContactMessages: () => mockUseAdminContactMessages(),
+  useAdminContactMessages: (...args: unknown[]) =>
+    mockUseAdminContactMessages(...args),
 }));
 
 // Toast tidak relevan untuk smoke test — cukup no-op.
@@ -138,5 +139,9 @@ describe("Halaman AdminContactMessages", () => {
 
     expect(() => render(<AdminContactMessages />)).not.toThrow();
     expect(screen.getByText("No messages yet")).toBeInTheDocument();
+    // Halaman tidak boleh ikut turun ke 0: backend menolak page=0.
+    for (const [params] of mockUseAdminContactMessages.mock.calls) {
+      expect(params).toMatchObject({ page: 1 });
+    }
   });
 });
