@@ -10,6 +10,18 @@ type ApiErrorResponse = {
   requestId?: string;
 };
 
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    /**
+     * `true` = pemanggil menampilkan galatnya sendiri (pesan di dalam form,
+     * atau lewat handleAxiosError), jadi interceptor tidak perlu menambah
+     * toast generik. Tanpa ini form login menampilkan DUA pesan untuk satu
+     * kegagalan: yang di form, dan toast mentah "Error 401 — invalid credentials".
+     */
+    skipErrorToast?: boolean;
+  }
+}
+
 const publicClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL, // SESUAIKAN dengan backend portfolio
   timeout: 20000,
@@ -34,6 +46,9 @@ publicClient.interceptors.response.use(
     // field mana yang salah, dan form auth memakai handleAxiosError(). Toast
     // generik di sini hanya akan menumpuk/menimpa pesan itu.
     if (status === 429 || status === 422) {
+      return Promise.reject(error);
+    }
+    if (error.config?.skipErrorToast) {
       return Promise.reject(error);
     }
     const data = error.response?.data;

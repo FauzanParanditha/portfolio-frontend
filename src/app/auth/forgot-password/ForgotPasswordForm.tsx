@@ -1,10 +1,10 @@
 "use client";
 
-import AnimatedCard from "@/components/AnimatedCard";
 import FormInput from "@/components/FormInput";
+import { Button } from "@/components/ui/button";
 import publicClient from "@/lib/axios/public";
 import { handleAxiosError } from "@/lib/handleAxiosError";
-import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 export default function ForgotPasswordForm() {
@@ -19,7 +19,13 @@ export default function ForgotPasswordForm() {
     setLoading(true);
 
     try {
-      await publicClient.post("/auth/forgot-password", { email });
+      // Galat ditampilkan handleAxiosError di bawah; tanpa skipErrorToast
+      // interceptor menambah toast kedua untuk kegagalan yang sama.
+      await publicClient.post(
+        "/auth/forgot-password",
+        { email },
+        { skipErrorToast: true },
+      );
       setSent(true);
     } catch (err) {
       handleAxiosError(err);
@@ -28,59 +34,50 @@ export default function ForgotPasswordForm() {
     }
   };
 
+  if (sent) {
+    return (
+      <div role="status" className="space-y-3 text-sm">
+        <p className="text-foreground font-medium">Check your inbox</p>
+        <p className="text-muted-foreground leading-relaxed">
+          If that email belongs to an account, a reset link is on its way. Look
+          in your spam folder too.
+        </p>
+        <p className="text-muted-foreground text-xs">
+          The link works once and expires after a short time.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-blue-100 to-purple-100 px-4">
-      <AnimatedCard className="w-full max-w-md space-y-6">
-        <div className="space-y-2 text-center">
-          <h1 className="text-2xl font-bold text-cyan-600">Lupa Password</h1>
-          <p className="text-sm text-gray-600">
-            Masukkan email akunmu. Kami akan mengirim tautan untuk membuat
-            password baru.
-          </p>
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <FormInput
+        name="email"
+        label="Email"
+        type="email"
+        inputMode="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        className="h-11"
+      />
 
-        {sent ? (
-          <div
-            role="status"
-            className="space-y-4 rounded-md bg-cyan-50 p-4 text-sm text-gray-700"
-          >
-            <p>
-              Jika email tersebut terdaftar, tautan reset password sudah
-              dikirim. Silakan cek kotak masuk (dan folder spam).
-            </p>
-            <p className="text-xs text-gray-500">
-              Tautan hanya berlaku sementara dan bisa dipakai satu kali.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <FormInput
-              name="email"
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-              className="bg-white text-black"
+      <Button type="submit" disabled={loading} className="h-11 w-full">
+        {loading ? (
+          <>
+            <Loader2
+              aria-hidden="true"
+              className="animate-spin motion-reduce:animate-none"
             />
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-md bg-cyan-600 py-2 text-white transition hover:bg-cyan-700 disabled:opacity-60"
-            >
-              {loading ? "Mengirim..." : "Kirim tautan reset"}
-            </button>
-          </form>
+            Sending…
+          </>
+        ) : (
+          "Send reset link"
         )}
-
-        <div className="text-center text-sm">
-          <Link href="/auth/login" className="text-cyan-600 hover:underline">
-            Kembali ke login
-          </Link>
-        </div>
-      </AnimatedCard>
-    </div>
+      </Button>
+    </form>
   );
 }
