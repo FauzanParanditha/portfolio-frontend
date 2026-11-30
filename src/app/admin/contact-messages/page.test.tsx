@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ContactMessage } from "@/types/contact";
@@ -143,5 +144,40 @@ describe("Halaman AdminContactMessages", () => {
     for (const [params] of mockUseAdminContactMessages.mock.calls) {
       expect(params).toMatchObject({ page: 1 });
     }
+  });
+
+  it("tombol Next membuka halaman 2 walau datanya belum tiba", async () => {
+    const pesan = Array.from({ length: 10 }, (_, i) => ({
+      ...unreadMessage,
+      id: `msg-${i}`,
+    }));
+    mockUseAdminContactMessages.mockImplementation(
+      (params: { page: number }) =>
+        params.page === 1
+          ? hookReturn({
+              messages: pesan,
+              meta: {
+                total: 11,
+                totalPages: 2,
+                page: 1,
+                limit: 10,
+                hasMore: true,
+                q: "",
+              },
+            })
+          : // Begitulah SWR untuk kunci yang baru: belum ada data, jadi meta
+            // kosong selama halaman 2 dimuat.
+            hookReturn({ messages: [], meta: undefined, isLoading: true }),
+    );
+    const user = userEvent.setup();
+    render(<AdminContactMessages />);
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    // Dulu meta yang kosong dibaca sebagai "hanya ada 1 halaman" dan nomor
+    // halaman langsung dikembalikan ke 1: halaman 2 tidak pernah diminta.
+    expect(mockUseAdminContactMessages).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 }),
+    );
   });
 });

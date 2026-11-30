@@ -101,7 +101,12 @@ const AdminContactMessages = () => {
   // sebelumnya menimbulkan render berantai (dan sekilas halaman kosong).
   // Guard `page > totalPages` menjamin penyesuaian ini konvergen — SELAMA
   // totalPages >= 1 (lihat di atas): sesudah setPage(totalPages) ia salah.
-  if (page > totalPages) {
+  //
+  // HANYA bila `meta` ada. Saat nomor halaman berganti, SWR belum punya data
+  // untuk kunci yang baru, jadi `meta` kosong dan totalPages jatuh ke 1. Tanpa
+  // syarat ini, menekan "Next" langsung dikembalikan ke halaman 1 sebelum
+  // halaman 2 sempat diminta — tombolnya tampak tidak berfungsi.
+  if (meta && page > totalPages) {
     setPage(totalPages);
   }
 
