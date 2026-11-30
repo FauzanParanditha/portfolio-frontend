@@ -23,6 +23,15 @@ describe("sanitizeInternalPath", () => {
       ["backslash di tengah", "/admin\\evil"],
       ["skema di tengah path", "/redirect?to=http://evil.com"],
       ["tanpa leading slash", "evil.com"],
+      // Parser URL peramban membuang tab/CR/LF: "/\t/evil.example" dibaca
+      // sebagai "//evil.example" — domain lain. (searchParams.get sudah
+      // men-decode %09 menjadi tab sungguhan.)
+      ["tab sesudah slash pertama", "/\t/evil.example"],
+      ["baris baru sesudah slash pertama", "/\n/evil.example"],
+      ["carriage return sesudah slash pertama", "/\r/evil.example"],
+      ["tab di tengah", "/admin\t/x"],
+      ["spasi", "/admin /x"],
+      ["karakter NUL", "/admin\u0000"],
       ["string kosong", ""],
       ["null", null],
       ["undefined", undefined],
