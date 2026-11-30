@@ -1,15 +1,31 @@
+import {
+  ErrorMessage,
+  ErrorPage,
+  errorLinkClass,
+} from "@/components/ErrorScreen";
+import { Button } from "@/components/ui/button";
+import { Compass } from "lucide-react";
 import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-gray-600">Oops! Page not found</p>
-        <Link href="/" className="text-blue-500 underline hover:text-blue-700">
-          Return to Home
-        </Link>
-      </div>
-    </div>
+    <ErrorPage>
+      <ErrorMessage
+        icon={Compass}
+        label="404"
+        title="Page not found"
+        description="The address may be mistyped, or the page has moved."
+        actions={
+          <>
+            <Button asChild>
+              <Link href="/">Back to home</Link>
+            </Button>
+            <Link href="/projects" className={errorLinkClass}>
+              Browse projects
+            </Link>
+          </>
+        }
+      />
+    </ErrorPage>
   );
 }

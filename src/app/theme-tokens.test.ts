@@ -175,6 +175,9 @@ describe("area kerja tidak memakai warna yang hanya cocok untuk satu tema", () =
     "src/components/FormInput.tsx",
     "src/components/PasswordInput.tsx",
     "src/components/FullScreenLoader.tsx",
+    "src/components/ErrorScreen.tsx",
+    "src/app/error.tsx",
+    "src/app/not-found.tsx",
   ];
 
   function jelajah(dir: string): string[] {

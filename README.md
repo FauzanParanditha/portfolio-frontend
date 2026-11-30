@@ -92,6 +92,9 @@ src/
     auth/login/         # Halaman login
     projects/[slug]/    # Halaman detail project public
     not-found.tsx       # Halaman 404
+    error.tsx           # Layar galat (halaman publik, /auth, kerangka admin)
+    admin/error.tsx     # Layar galat di DALAM kerangka admin (sidebar tetap ada)
+    global-error.tsx    # Pengaman terakhir: galat di root layout (gaya sendiri)
   context/              # AdminAuthContext (state autentikasi admin)
   components/
     ui/                 # Komponen primitive (pola shadcn/ui)
