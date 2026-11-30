@@ -8,7 +8,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/lib/errorInfo";
 import { RotateCw, TriangleAlert } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 /**
@@ -41,13 +40,16 @@ export default function AdminError({
         titleRef={titleRef}
         actions={
           <>
-            <Button onClick={() => retry()}>
+            <Button onClick={() => retry()} className="h-11">
               <RotateCw aria-hidden="true" />
               Try again
             </Button>
-            <Link href="/admin" className={errorLinkClass}>
+            {/* <a> biasa, bukan <Link>: error boundary Next hanya mereset diri
+                saat jalur BERUBAH, jadi <Link href="/admin"> dari dashboard
+                yang galat tidak berbuat apa-apa. */}
+            <a href="/admin" className={errorLinkClass}>
               Go to dashboard
-            </Link>
+            </a>
           </>
         }
       >

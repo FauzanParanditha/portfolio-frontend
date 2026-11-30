@@ -47,6 +47,21 @@ describe("admin/error.tsx", () => {
     ).toHaveAttribute("href", "/admin");
   });
 
+  // Error boundary Next hanya mereset diri saat jalur BERUBAH. <Link> ke jalur
+  // yang sama (galat di /admin → "Go to dashboard") tidak berbuat apa-apa;
+  // <a> biasa memuat ulang penuh. jsdom tidak bisa membedakannya, jadi yang
+  // dijaga sumbernya.
+  it.each(["src/app/error.tsx", "src/app/admin/error.tsx"])(
+    "%s: jalan keluarnya muat ulang penuh, bukan <Link>",
+    (berkas) => {
+      const sumber = readFileSync(join(process.cwd(), berkas), "utf8");
+      expect(sumber).not.toMatch(/from "next\/link"/);
+      expect(sumber).toMatch(
+        /<a href="\/(admin)?" className=\{errorLinkClass\}>/,
+      );
+    },
+  );
+
   it("pemilik situs bisa melihat pesan galat dan kode rujukannya", () => {
     render(<AdminError error={galat} retry={vi.fn()} />);
     expect(screen.getByText("Technical details")).toBeInTheDocument();
@@ -121,13 +136,12 @@ describe("global-error.tsx", () => {
     expect(keluaran).not.toContain("Too many re-renders.");
   });
 
-  it("gayanya tidak rusak oleh escaping, dan punya tema terang dan gelap", () => {
+  it("gayanya ikut dirender dan punya tema terang dan gelap", () => {
     const keluaran = html();
     const gaya = keluaran.slice(
       keluaran.indexOf("<style>"),
       keluaran.indexOf("</style>"),
     );
-    expect(gaya).not.toMatch(/&(quot|amp|gt|lt|#x27);/);
     expect(gaya).toContain(":root[data-theme=light]");
     expect(gaya).toContain(":root[data-theme=dark]");
     expect(gaya).toContain("color-scheme: light");

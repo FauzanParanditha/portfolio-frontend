@@ -51,14 +51,43 @@ function hsl(value: string): Rgb {
   return [kanal(h + 1 / 3), kanal(h), kanal(h - 1 / 3)];
 }
 
-/** `depan` beralfa `a` di atas `belakang`. */
-const campur = (depan: Rgb, belakang: Rgb, a: number): Rgb =>
-  depan.map((c, i) => c * a + belakang[i] * (1 - a)) as Rgb;
+const keLinear = (c: number) =>
+  c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+const keSrgb = (c: number) =>
+  c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
 
-function luminans([r, g, b]: Rgb): number {
-  const lin = (c: number) =>
-    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+function keOklab(rgb: Rgb): Rgb {
+  const [r, g, b] = rgb.map(keLinear);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const t = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * t,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * t,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * t,
+  ];
+}
+
+function dariOklab([L, a, b]: Rgb): Rgb {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const t = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * t,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * t,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * t,
+  ].map((c) => Math.min(1, Math.max(0, keSrgb(c)))) as Rgb;
+}
+
+/** Sama dengan CSS `color-mix(in oklab, a kadar, b)`. */
+function campurOklab(a: Rgb, b: Rgb, kadar: number): Rgb {
+  const [x, y] = [keOklab(a), keOklab(b)];
+  return dariOklab(x.map((c, i) => c * kadar + y[i] * (1 - kadar)) as Rgb);
+}
+
+function luminans(rgb: Rgb): number {
+  const [r, g, b] = rgb.map(keLinear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 function kontras(a: Rgb, b: Rgb): number {
@@ -115,8 +144,9 @@ describe("token tema", () => {
     });
 
     it("toast berstatus: teks terbaca di atas latar campurannya", () => {
-      // Lihat toast.tsx: latar = warna status 14% (16% untuk destructive)
-      // dicampur ke kartu; teks = warna status.
+      // Lihat toast.tsx: latar = color-mix(in oklab) warna status 14% (16%
+      // untuk destructive) ke kartu; teks = warna status, PEKAT. Test di
+      // bawah ("toast: teks ... tanpa alfa") menjaga anggapan itu.
       const kartu = hsl(t["--card"]);
       for (const [token, kadar] of [
         ["--toast-info", 0.14],
@@ -126,7 +156,7 @@ describe("token tema", () => {
       ] as const) {
         const warna = hsl(t[token]);
         expect(
-          kontras(warna, campur(warna, kartu, kadar)),
+          kontras(warna, campurOklab(warna, kartu, kadar)),
           `${nama} ${token}`,
         ).toBeGreaterThanOrEqual(4.5);
       }
@@ -163,6 +193,35 @@ describe("token tema", () => {
   });
 });
 
+describe("toast: model kontras di atas sesuai kodenya", () => {
+  const toast = readFileSync(join(akar, "src/components/ui/toast.tsx"), "utf8");
+
+  it("kadar campuran latar sama dengan yang dihitung", () => {
+    const kadar = [
+      ...toast.matchAll(
+        /color-mix\(in_oklab,hsl\(var\((--[a-z-]+)\)\)_(\d+)%,hsl\(var\(--card\)\)\)/g,
+      ),
+    ].map((m) => `${m[1]} ${m[2]}`);
+    expect(kadar.sort()).toEqual([
+      "--destructive 16",
+      "--toast-info 14",
+      "--toast-success 14",
+      "--toast-warning 14",
+    ]);
+  });
+
+  // Dulu teksnya beralfa 0,95 dan deskripsinya `opacity-90`: kontras nyata
+  // turun sampai ~3,8:1 sementara test (yang menghitung warna pekat) hijau.
+  it("teks dan deskripsi toast tanpa alfa", () => {
+    expect(toast).not.toMatch(/text-\[hsl\(var\(--[a-z-]+\)\/[\d.]+\)\]/);
+    const awal = toast.indexOf("<ToastPrimitives.Description");
+    expect(awal).toBeGreaterThan(-1);
+    expect(toast.slice(awal, toast.indexOf("/>", awal))).not.toMatch(
+      /\bopacity-\d/,
+    );
+  });
+});
+
 describe("area kerja tidak memakai warna yang hanya cocok untuk satu tema", () => {
   const FOLDER = [
     "src/app/admin",
@@ -192,10 +251,39 @@ describe("area kerja tidak memakai warna yang hanya cocok untuk satu tema", () =
 
   const semua = [...FOLDER.flatMap(jelajah), ...BERKAS];
 
-  // Putih/hitam/abu yang ditulis langsung tidak ikut berganti tema: cincin
-  // fokus putih hilang di latar putih, teks zinc-400 pudar di tema terang.
-  const TETAP =
-    /(?<![\w:-])(?:[a-z-]+:)*(?:text|bg|border|outline|decoration|ring|accent|fill|stroke)-(?:white|black|(?:zinc|gray|slate|neutral|red)-\d+)\b/g;
+  // Putih/hitam/warna palet yang ditulis langsung tidak ikut berganti tema:
+  // cincin fokus putih hilang di latar putih, teks zinc-400 pudar di terang.
+  const PALET =
+    "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+  const TETAP = new RegExp(
+    `^(?:text|bg|border|outline|decoration|ring|ring-offset|accent|fill|stroke|from|to|via|divide|placeholder|caret|shadow)-(?:white|black|(?:${PALET})-\\d{2,3}|\\[#[0-9a-fA-F]{3,8}\\])(?:/\\d+)?$`,
+  );
+  // Utilitas di globals.css yang membungkus warna tetap untuk beranda gelap.
+  const UTILITAS_GELAP = new Set(["section-title", "body-copy"]);
+
+  /** Kelas berwarna tetap di `sumber`, apa pun variannya (`hover:`, `data-[…]:`, `2xl:`). */
+  function warnaTetap(sumber: string): string[] {
+    return (sumber.match(/[^\s"'`{}()<>,]+/g) ?? []).filter((kelas) => {
+      const bagian = kelas.split(":");
+      const utilitas = bagian.pop() ?? "";
+      // Varian `light:` memang ditulis untuk satu tema — itu pasangannya.
+      if (bagian.includes("light")) return false;
+      return TETAP.test(utilitas) || UTILITAS_GELAP.has(utilitas);
+    });
+  }
+
+  it("penjaganya mengenali kelas bervarian", () => {
+    expect(
+      warnaTetap(
+        'className="text-white hover:bg-black/80 data-[state=open]:bg-white 2xl:text-zinc-400 group-[.x]:text-red-300 bg-[#fff] section-title"',
+      ),
+    ).toHaveLength(7);
+    expect(
+      warnaTetap(
+        'className="light:bg-amber-500 text-foreground bg-card/50 outline-ring eyebrow"',
+      ),
+    ).toEqual([]);
+  });
 
   it("daftar berkasnya tidak kosong", () => {
     expect(semua.length).toBeGreaterThan(15);
@@ -203,10 +291,6 @@ describe("area kerja tidak memakai warna yang hanya cocok untuk satu tema", () =
 
   it.each(semua)("%s", (berkas) => {
     const sumber = readFileSync(join(akar, berkas), "utf8");
-    const temuan = (sumber.match(TETAP) ?? []).filter(
-      // Varian `light:` memang ditulis untuk satu tema — itu pasangannya.
-      (kelas) => !kelas.startsWith("light:"),
-    );
-    expect(temuan).toEqual([]);
+    expect(warnaTetap(sumber)).toEqual([]);
   });
 });

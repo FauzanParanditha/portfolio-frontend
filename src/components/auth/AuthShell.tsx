@@ -59,7 +59,7 @@ export function AuthShell({
       <main className="relative flex flex-1 items-center justify-center px-4 pt-6 pb-20">
         <div className="w-full max-w-sm">
           <div className="mb-6 space-y-2">
-            <p className="eyebrow light:text-zinc-600">Admin</p>
+            <p className="eyebrow">Admin</p>
             <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
             {description ? (
               <p className="text-muted-foreground text-sm leading-relaxed">

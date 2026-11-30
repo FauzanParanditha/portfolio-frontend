@@ -38,22 +38,24 @@ const toastVariants = cva(
 
         neutral: "bg-popover text-popover-foreground border-border/60",
 
-        // ✅ status variants: pakai “tinted surface” + border lebih terang
+        // Varian status: permukaan berwarna tipis + teks warna status PEKAT.
+        // Tanpa alfa pada teks dan tanpa `opacity` pada deskripsi: keduanya
+        // menurunkan kontras di bawah 4,5:1 (dijaga theme-tokens.test.ts).
         info:
-          "bg-[color-mix(in_oklab,hsl(var(--toast-info))_14%,hsl(var(--card)))] text-[hsl(var(--toast-info)/0.95)] border-[hsl(var(--toast-info)/0.35)] " +
+          "bg-[color-mix(in_oklab,hsl(var(--toast-info))_14%,hsl(var(--card)))] text-[hsl(var(--toast-info))] border-[hsl(var(--toast-info)/0.35)] " +
           "shadow-[0_0_0_1px_hsl(var(--toast-info)/0.12),0_10px_30px_-10px_hsl(var(--toast-info)/0.25)]",
 
         success:
-          "bg-[color-mix(in_oklab,hsl(var(--toast-success))_14%,hsl(var(--card)))] text-[hsl(var(--toast-success)/0.95)] border-[hsl(var(--toast-success)/0.35)] " +
+          "bg-[color-mix(in_oklab,hsl(var(--toast-success))_14%,hsl(var(--card)))] text-[hsl(var(--toast-success))] border-[hsl(var(--toast-success)/0.35)] " +
           "shadow-[0_0_0_1px_hsl(var(--toast-success)/0.12),0_10px_30px_-10px_hsl(var(--toast-success)/0.22)]",
 
         warning:
-          "bg-[color-mix(in_oklab,hsl(var(--toast-warning))_14%,hsl(var(--card)))] text-[hsl(var(--toast-warning)/0.95)] border-[hsl(var(--toast-warning)/0.35)] " +
+          "bg-[color-mix(in_oklab,hsl(var(--toast-warning))_14%,hsl(var(--card)))] text-[hsl(var(--toast-warning))] border-[hsl(var(--toast-warning)/0.35)] " +
           "shadow-[0_0_0_1px_hsl(var(--toast-warning)/0.12),0_10px_30px_-10px_hsl(var(--toast-warning)/0.25)]",
 
         destructive:
           "destructive group bg-[color-mix(in_oklab,hsl(var(--destructive))_16%,hsl(var(--card)))] " +
-          "text-[hsl(var(--destructive)/0.95)] border-[hsl(var(--destructive)/0.4)] " +
+          "text-[hsl(var(--destructive))] border-[hsl(var(--destructive)/0.4)] " +
           "shadow-[0_0_0_1px_hsl(var(--destructive)/0.12),0_10px_30px_-10px_hsl(var(--destructive)/0.25)]",
       },
     },
@@ -131,7 +133,7 @@ const ToastDescription = React.forwardRef<
     ref={ref}
     // `whitespace-pre-line`: deskripsi multi-baris (mis. detail validasi per
     // field dari handleAxiosError) tampil satu baris per field.
-    className={cn("text-sm whitespace-pre-line opacity-90", className)}
+    className={cn("text-sm whitespace-pre-line", className)}
     {...props}
   />
 ));

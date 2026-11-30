@@ -3,6 +3,7 @@ import {
   applyTheme,
   isThemedPath,
   parseThemePreference,
+  readSystemPrefersLight,
   readThemePreference,
   resetThemeForTest,
   resolveTheme,
@@ -121,13 +122,18 @@ describe("THEME_SCRIPT (skrip pra-paint)", () => {
     expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("light");
   });
 
-  it("peramban tanpa matchMedia: tidak melempar, tampilan bawaan dipakai", () => {
+  it("peramban tanpa matchMedia: dianggap gelap, sama seperti sesudah hidrasi", () => {
     window.history.pushState({}, "", "/admin");
     // @ts-expect-error — sengaja dihapus untuk meniru peramban lama.
     delete window.matchMedia;
 
     expect(run).not.toThrow();
-    expect(root.hasAttribute(THEME_ATTRIBUTE)).toBe(false);
+    // Atributnya tetap dipasang: ia juga penanda "area kerja" bagi CSS, dan
+    // ThemeController akan memasang nilai yang sama — tidak ada lompatan gaya.
+    expect(root.getAttribute(THEME_ATTRIBUTE)).toBe(
+      resolveTheme(readThemePreference(), readSystemPrefersLight()),
+    );
+    expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("dark");
   });
 });
 
@@ -189,6 +195,30 @@ describe("penyimpanan pilihan", () => {
 
     // Kunci lain tidak ada urusannya.
     window.dispatchEvent(new StorageEvent("storage", { key: "tour-mode" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+});
+
+describe("kembali dari bfcache", () => {
+  it("pilihan dibaca ulang: tab lain bisa mengubahnya selama halaman beku", () => {
+    const onChange = vi.fn();
+    const unsubscribe = subscribeThemePreference(onChange);
+    writeThemePreference("light");
+    onChange.mockClear();
+
+    // Selama beku tidak ada event storage; hanya isinya yang berubah.
+    window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(readThemePreference()).toBe("dark");
+
+    // Pemuatan biasa (bukan dari bfcache) tidak perlu apa-apa.
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: false }),
+    );
     expect(onChange).toHaveBeenCalledTimes(1);
     unsubscribe();
   });

@@ -113,6 +113,11 @@
      Warna default zinc-400 (7.76:1 di latar gelap zinc-950 = lolos WCAG AA).
      Di atas latar TERANG, wajib override eksplisit ke text-zinc-600/black. */
   @apply font-mono text-[11px] tracking-[0.2em] text-zinc-400 uppercase;
+
+  /* Area kerja bertema terang: zinc-400 hanya ~2,3:1 di atas latar terang. */
+  &:is([data-theme="light"] *) {
+    @apply text-zinc-600;
+  }
 }
 
 @utility section-title {

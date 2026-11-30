@@ -62,7 +62,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             <DropdownMenuRadioItem
               key={option.value}
               value={option.value}
-              className="min-h-10 cursor-pointer gap-2"
+              className="min-h-11 cursor-pointer gap-2"
             >
               <option.icon aria-hidden="true" className="size-4" />
               {option.label}

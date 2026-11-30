@@ -1,6 +1,6 @@
 import { BrandMark } from "@/components/BrandMark";
 import type { ErrorInfo } from "@/lib/errorInfo";
-import type { LucideIcon } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
 
@@ -73,11 +73,17 @@ export function ErrorMessage({
 export function ErrorDetails({ message, digest }: ErrorInfo) {
   if (!message && !digest) return null;
   return (
-    <details className="border-border bg-card rounded-lg border text-sm">
+    <details className="border-border bg-card group rounded-lg border text-sm">
       <summary
-        className={`text-muted-foreground hover:text-foreground flex min-h-11 cursor-pointer items-center rounded-lg px-3 transition-colors ${focusRing}`}
+        className={`text-muted-foreground hover:text-foreground flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-3 transition-colors [&::-webkit-details-marker]:hidden ${focusRing}`}
       >
         Technical details
+        {/* `flex` pada <summary> menghilangkan segitiga bawaan peramban:
+            penanda buka/tutup digambar sendiri. */}
+        <ChevronDown
+          aria-hidden="true"
+          className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
       </summary>
       <dl className="border-border space-y-3 border-t px-3 py-3 font-mono text-xs">
         {message ? (

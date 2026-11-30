@@ -18,6 +18,11 @@ describe("describeError", () => {
       message: null,
       digest: "abc",
     });
+    // Objek biasa ber-`message` (mis. dilempar pustaka) tetap terbaca.
+    expect(describeError({ message: "gagal memuat" }).message).toBe(
+      "gagal memuat",
+    );
+    expect(describeError({ message: 7 }).message).toBeNull();
     for (const v of [null, undefined, 42, {}, new Error("")]) {
       expect(describeError(v)).toEqual({ message: null, digest: null });
     }

@@ -9,7 +9,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/lib/errorInfo";
 import { RotateCw, TriangleAlert } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 /**
@@ -44,13 +43,17 @@ export default function RootError({
         titleRef={titleRef}
         actions={
           <>
-            <Button onClick={() => retry()}>
+            <Button onClick={() => retry()} className="h-11">
               <RotateCw aria-hidden="true" />
               Try again
             </Button>
-            <Link href="/" className={errorLinkClass}>
+            {/* <a> biasa, bukan <Link>: error boundary Next hanya mereset diri
+                saat jalur BERUBAH, jadi <Link href="/"> dari beranda yang
+                galat tidak berbuat apa-apa. Muat ulang penuh selalu berhasil. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/" className={errorLinkClass}>
               Back to home
-            </Link>
+            </a>
           </>
         }
       >

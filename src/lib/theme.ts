@@ -44,7 +44,8 @@ export function resolveTheme(
  * digambar, supaya pengguna tema terang tidak melihat halaman gelap sekejap.
  * Logikanya harus sama dengan `isThemedPath`, `parseThemePreference`, dan
  * `resolveTheme` (dijaga `theme.test.ts`, yang menjalankan skrip ini).
- * Storage yang diblokir (mode privat) tidak boleh menghentikan halaman.
+ * Storage yang diblokir (mode privat) tidak boleh menghentikan halaman;
+ * peramban tanpa matchMedia dianggap gelap, sama seperti `readSystemPrefersLight`.
  */
 export const THEME_SCRIPT = `
 try {
@@ -52,12 +53,12 @@ try {
     var t = null;
     try { t = localStorage.getItem('${THEME_STORAGE_KEY}'); } catch (e) {}
     if (t !== 'light' && t !== 'dark') {
-      t = window.matchMedia('${LIGHT_QUERY}').matches ? 'light' : 'dark';
+      t = window.matchMedia && window.matchMedia('${LIGHT_QUERY}').matches ? 'light' : 'dark';
     }
     document.documentElement.setAttribute('${THEME_ATTRIBUTE}', t);
   }
 } catch (e) {
-  /* peramban tanpa matchMedia — pakai tampilan bawaan (gelap) */
+  /* apa pun yang gagal: biarkan tampilan bawaan, ThemeController menyusul */
 }
 `.trim();
 
@@ -109,11 +110,20 @@ export function subscribeThemePreference(onChange: () => void): () => void {
     chosen = undefined;
     onChange();
   };
+  // Halaman yang dihidupkan lagi dari bfcache (tombol Back) tidak menerima
+  // event storage selama beku: baca ulang, siapa tahu tab lain sudah mengubahnya.
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    chosen = undefined;
+    onChange();
+  };
   listeners.add(onChange);
   window.addEventListener("storage", onStorage);
+  window.addEventListener("pageshow", onPageShow);
   return () => {
     listeners.delete(onChange);
     window.removeEventListener("storage", onStorage);
+    window.removeEventListener("pageshow", onPageShow);
   };
 }
 

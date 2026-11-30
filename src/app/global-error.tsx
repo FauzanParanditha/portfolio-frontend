@@ -9,13 +9,12 @@ import {
   THEME_ATTRIBUTE,
   type ResolvedTheme,
 } from "@/lib/theme";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /**
  * Gaya ditulis di sini, bukan dari globals.css: `global-error` MENGGANTIKAN
  * root layout, jadi stylesheet, font, dan atribut tema situs tidak ikut.
  * Warnanya menyalin token tema (gelap bawaan; terang/gelap area kerja).
- * Hanya selektor sederhana — tanpa `>` atau `&`, yang akan di-escape React.
  */
 const CSS = `
 :root { color-scheme: dark; --bg: #000; --fg: #fff; --muted: #a6a6a6; --line: #333; --card: #080808; --btn: #fff; --btn-fg: #000; }
@@ -59,8 +58,13 @@ export default function GlobalError({
   const theme = useSyncExternalStore(subscribe, clientTheme, serverTheme);
   const { digest } = describeError(error);
 
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
   useEffect(() => {
     console.error(error);
+    // Seluruh dokumen baru saja diganti: pindahkan fokus ke judul supaya
+    // pembaca layar membacakan apa yang terjadi.
+    titleRef.current?.focus();
   }, [error]);
 
   return (
@@ -75,7 +79,9 @@ export default function GlobalError({
             !
           </div>
           <p className="label">Error</p>
-          <h1>The site couldn&apos;t load</h1>
+          <h1 ref={titleRef} tabIndex={-1}>
+            The site couldn&apos;t load
+          </h1>
           <p>
             Something went wrong on our side. Trying again usually fixes it.
           </p>

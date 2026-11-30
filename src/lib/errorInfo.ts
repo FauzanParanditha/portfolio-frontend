@@ -11,11 +11,16 @@ export type ErrorInfo = { message: string | null; digest: string | null };
 const MAX_MESSAGE = 300;
 
 export function describeError(error: unknown): ErrorInfo {
+  // `throw { message: "…" }` (objek biasa) juga terjadi, mis. dari pustaka.
+  const dariObjek =
+    typeof error === "object" && error !== null && "message" in error
+      ? (error as { message?: unknown }).message
+      : undefined;
   const raw =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-        ? error
+    typeof error === "string"
+      ? error
+      : typeof dariObjek === "string"
+        ? dariObjek
         : "";
   const message = raw.trim();
 
