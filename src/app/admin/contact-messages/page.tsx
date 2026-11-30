@@ -50,9 +50,9 @@ function filterToIsRead(filter: ContactReadFilter): boolean | undefined {
 }
 
 const STATUS_TABS: { key: ContactReadFilter; label: string }[] = [
-  { key: "all", label: "Semua" },
-  { key: "unread", label: "Belum dibaca" },
-  { key: "read", label: "Sudah dibaca" },
+  { key: "all", label: "All" },
+  { key: "unread", label: "Unread" },
+  { key: "read", label: "Read" },
 ];
 
 const AdminContactMessages = () => {
@@ -117,8 +117,8 @@ const AdminContactMessages = () => {
     try {
       await markRead(msg.id, true);
       toast({
-        title: "Ditandai dibaca",
-        description: `Pesan dari ${msg.name} ditandai sudah dibaca.`,
+        title: "Marked as read",
+        description: `The message from ${msg.name} is marked as read.`,
         variant: "success",
       });
     } catch {
@@ -135,8 +135,8 @@ const AdminContactMessages = () => {
     try {
       await deleteOne(msg.id);
       toast({
-        title: "Pesan dihapus",
-        description: `Pesan dari ${msg.name} telah dihapus.`,
+        title: "Message deleted",
+        description: `The message from ${msg.name} was deleted.`,
         variant: "success",
       });
       setPendingDelete(null);
@@ -163,7 +163,7 @@ const AdminContactMessages = () => {
   };
 
   return (
-    <div className="p-8">
+    <div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -171,10 +171,14 @@ const AdminContactMessages = () => {
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="mb-2 text-3xl font-bold text-zinc-900">Pesan</h1>
+            <h1 className="mb-1 text-2xl font-semibold tracking-tight">
+              Messages
+            </h1>
             <p className="text-muted-foreground">
-              Kotak masuk dari formulir kontak
-              {total > 0 ? ` • ${total} pesan` : ""}
+              Inbox from the contact form
+              {total > 0
+                ? ` • ${total} ${total === 1 ? "message" : "messages"}`
+                : ""}
             </p>
           </div>
         </div>
@@ -182,9 +186,7 @@ const AdminContactMessages = () => {
         {/* Kontrol: pencarian + filter status */}
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="w-full max-w-sm space-y-2">
-            <Label htmlFor="contact-search" className="text-zinc-700">
-              Cari pesan
-            </Label>
+            <Label htmlFor="contact-search">Search messages</Label>
             <div className="relative">
               <Search
                 className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
@@ -194,16 +196,16 @@ const AdminContactMessages = () => {
                 id="contact-search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Nama, email, atau subjek…"
-                className="bg-white pl-9"
+                placeholder="Name, email or subject…"
+                className="pl-9"
               />
             </div>
           </div>
 
           <div
-            className="border-border flex items-center gap-1 rounded-lg border bg-white p-1"
+            className="border-border bg-card flex items-center gap-1 rounded-lg border p-1"
             role="group"
-            aria-label="Filter status pesan"
+            aria-label="Filter by read status"
           >
             {STATUS_TABS.map((tab) => {
               const active = filter === tab.key;
@@ -217,7 +219,7 @@ const AdminContactMessages = () => {
                     "focus-visible:ring-ring rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-hidden",
                     active
                       ? "bg-primary text-primary-foreground"
-                      : "hover:bg-muted text-zinc-600 hover:text-zinc-900",
+                      : "hover:bg-muted text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {tab.label}
@@ -233,7 +235,7 @@ const AdminContactMessages = () => {
             role="alert"
             className="border-destructive/30 bg-destructive/5 text-destructive rounded-xl border p-6 text-sm"
           >
-            Gagal memuat pesan. Coba muat ulang halaman.
+            Messages could not be loaded. Reload the page to try again.
           </div>
         ) : isLoading ? (
           // State: loading (skeleton, bukan spinner generik)
@@ -241,7 +243,7 @@ const AdminContactMessages = () => {
             {Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
-                className="border-border rounded-xl border bg-white p-4"
+                className="border-border bg-card rounded-xl border p-4"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <div className="bg-muted h-4 w-40 animate-pulse rounded" />
@@ -254,13 +256,13 @@ const AdminContactMessages = () => {
           </div>
         ) : messages.length === 0 ? (
           // State: empty
-          <div className="border-border rounded-xl border border-dashed bg-white p-12 text-center">
+          <div className="border-border bg-card rounded-xl border border-dashed p-12 text-center">
             <Mail
               className="text-muted-foreground mx-auto mb-3 h-8 w-8"
               aria-hidden="true"
             />
             <p className="text-muted-foreground">
-              {isFiltered ? "Tidak ada pesan yang cocok" : "Belum ada pesan"}
+              {isFiltered ? "No messages match" : "No messages yet"}
             </p>
           </div>
         ) : (
@@ -272,7 +274,7 @@ const AdminContactMessages = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.03 }}
                 className={cn(
-                  "rounded-xl border bg-white p-4 shadow-xs transition-colors",
+                  "bg-card rounded-xl border p-4 shadow-xs transition-colors",
                   msg.isRead
                     ? "border-border"
                     : "border-primary/40 bg-primary/3",
@@ -293,7 +295,7 @@ const AdminContactMessages = () => {
                       )}
                       <span
                         className={cn(
-                          "truncate text-zinc-900",
+                          "text-foreground truncate",
                           msg.isRead ? "font-medium" : "font-semibold",
                         )}
                       >
@@ -306,19 +308,19 @@ const AdminContactMessages = () => {
                         className={cn(
                           "ml-1 shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
                           msg.isRead
-                            ? "bg-muted text-zinc-600"
+                            ? "bg-muted text-muted-foreground"
                             : "bg-primary/10 text-primary",
                         )}
                       >
-                        {msg.isRead ? "Dibaca" : "Belum dibaca"}
+                        {msg.isRead ? "Read" : "Unread"}
                       </span>
                     </div>
                     <p
                       className={cn(
                         "mb-1 truncate",
                         msg.isRead
-                          ? "text-zinc-700"
-                          : "font-medium text-zinc-900",
+                          ? "text-muted-foreground"
+                          : "text-foreground font-medium",
                       )}
                     >
                       {msg.subject}
@@ -339,13 +341,11 @@ const AdminContactMessages = () => {
                           variant="ghost"
                           onClick={() => handleMarkRead(msg)}
                           disabled={busyId === msg.id}
-                          aria-label={`Tandai pesan dari ${msg.name} sebagai dibaca`}
-                          className="gap-1 text-zinc-600 hover:text-zinc-900"
+                          aria-label={`Mark the message from ${msg.name} as read`}
+                          className="text-muted-foreground hover:text-foreground gap-1"
                         >
                           <Check className="h-4 w-4" aria-hidden="true" />
-                          <span className="hidden sm:inline">
-                            Tandai dibaca
-                          </span>
+                          <span className="hidden sm:inline">Mark as read</span>
                         </Button>
                       )}
                       <Button
@@ -353,7 +353,7 @@ const AdminContactMessages = () => {
                         variant="ghost"
                         onClick={() => setPendingDelete(msg)}
                         disabled={busyId === msg.id}
-                        aria-label={`Hapus pesan dari ${msg.name}`}
+                        aria-label={`Delete the message from ${msg.name}`}
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -370,7 +370,7 @@ const AdminContactMessages = () => {
         {!isLoading && !error && messages.length > 0 && totalPages > 1 && (
           <div className="mt-6 flex items-center justify-between">
             <p className="text-muted-foreground text-sm">
-              Halaman {page} dari {totalPages}
+              Page {page} of {totalPages}
             </p>
             <div className="flex items-center gap-2">
               <Button
@@ -378,7 +378,7 @@ const AdminContactMessages = () => {
                 size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="gap-1 bg-white"
+                className="gap-1"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 Sebelumnya
@@ -388,7 +388,7 @@ const AdminContactMessages = () => {
                 size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="gap-1 bg-white"
+                className="gap-1"
               >
                 Berikutnya
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -405,11 +405,11 @@ const AdminContactMessages = () => {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto bg-white">
+        <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
           {selected && (
             <>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-zinc-900">
+                <DialogTitle className="text-foreground flex items-center gap-2">
                   <MailOpen
                     className="text-muted-foreground h-5 w-5"
                     aria-hidden="true"
@@ -435,21 +435,17 @@ const AdminContactMessages = () => {
                 </div>
                 <div>
                   <p className="text-muted-foreground mb-1 text-xs font-medium tracking-wide uppercase">
-                    Pesan
+                    Message
                   </p>
-                  <p className="wrap-break-word whitespace-pre-wrap text-zinc-800">
+                  <p className="text-foreground wrap-break-word whitespace-pre-wrap">
                     {selected.message}
                   </p>
                 </div>
               </div>
 
               <DialogFooter className="gap-2">
-                <Button
-                  variant="outline"
-                  className="bg-white"
-                  onClick={() => setSelected(null)}
-                >
-                  Tutup
+                <Button variant="outline" onClick={() => setSelected(null)}>
+                  Close
                 </Button>
                 <Button
                   variant="destructive"
@@ -457,7 +453,7 @@ const AdminContactMessages = () => {
                   className="gap-1"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Hapus
+                  Delete
                 </Button>
               </DialogFooter>
             </>
@@ -472,23 +468,24 @@ const AdminContactMessages = () => {
           if (!open) setPendingDelete(null);
         }}
       >
-        <DialogContent className="max-w-md bg-white">
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-zinc-900">Hapus pesan?</DialogTitle>
+            <DialogTitle className="text-foreground">
+              Delete this message?
+            </DialogTitle>
             <DialogDescription className="text-muted-foreground">
               {pendingDelete
-                ? `Pesan dari ${pendingDelete.name} akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.`
+                ? `The message from ${pendingDelete.name} will be deleted permanently. This cannot be undone.`
                 : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button
               variant="outline"
-              className="bg-white"
               onClick={() => setPendingDelete(null)}
               disabled={!!busyId}
             >
-              Batal
+              Cancel
             </Button>
             <Button
               variant="destructive"
@@ -497,7 +494,7 @@ const AdminContactMessages = () => {
               className="gap-1"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              {busyId ? "Menghapus…" : "Hapus"}
+              {busyId ? "Deleting…" : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>

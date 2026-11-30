@@ -3,47 +3,63 @@
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Role } from "@/context/AdminAuthContext";
 import { Menu } from "lucide-react";
-import { Button } from "../ui/button";
-import { Input } from "../ui/input";
-import { MobileSidebar } from "./MobileSidebar";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { activeNavLabel, adminFocusRing, Sidebar } from "./Sidebar";
 import { UserMenu } from "./UserMenu";
 
 export function Topbar({ role }: { role?: Role }) {
+  const pathname = usePathname();
+  // Laci dikendalikan di sini supaya bisa menutup dirinya saat sebuah tautan
+  // diklik; tanpa itu laci tetap menutupi halaman yang baru dibuka.
+  const [open, setOpen] = useState(false);
+  const current = activeNavLabel(pathname);
+
   return (
-    <div className="flex items-center gap-2">
-      {/* Drawer untuk mobile */}
+    <div className="flex h-14 items-center gap-2 px-3 md:px-6">
+      {/* Laci navigasi untuk layar sempit */}
       <div className="md:hidden">
-        <Sheet>
+        <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Open menu">
-              <Menu className="h-5 w-5" />
-            </Button>
+            <button
+              type="button"
+              aria-label="Open menu"
+              className={`text-muted-foreground hover:text-foreground flex size-11 items-center justify-center rounded-md transition-colors ${adminFocusRing}`}
+            >
+              <Menu aria-hidden="true" className="size-5" />
+            </button>
           </SheetTrigger>
 
-          {/* Pastikan SheetContent punya title (a11y) */}
+          {/* `title` memberi laci nama yang dibacakan pembaca layar. */}
           <SheetContent
             side="left"
-            title="Navigation Menu"
-            className="h-dvh w-[88vw] max-w-xs overflow-hidden p-0 text-black"
+            title="Navigation menu"
+            className="bg-sidebar text-sidebar-foreground border-border h-dvh w-[86vw] max-w-xs p-0"
           >
-            <div className="h-full overflow-y-auto">
-              <MobileSidebar role={role} />
-            </div>
+            <Sidebar role={role} onNavigate={() => setOpen(false)} />
           </SheetContent>
         </Sheet>
       </div>
 
-      {/* Search */}
-      <div className="flex min-w-0 flex-1">
-        <Input
-          placeholder="Search…"
-          className="w-full rounded-xl bg-white text-black"
-          aria-label="Search"
-        />
-      </div>
+      {/* Konteks lokasi — bukan judul halaman (tiap halaman punya <h1> sendiri). */}
+      <p className="flex min-w-0 items-center gap-2 font-mono text-[11px] tracking-[0.2em] uppercase">
+        <span className="text-muted-foreground hidden sm:inline">Admin</span>
+        {current ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="text-muted-foreground hidden sm:inline"
+            >
+              /
+            </span>
+            <span className="text-foreground truncate">{current}</span>
+          </>
+        ) : null}
+      </p>
 
-      {/* Avatar dropdown */}
-      <UserMenu />
+      <div className="ml-auto">
+        <UserMenu />
+      </div>
     </div>
   );
 }

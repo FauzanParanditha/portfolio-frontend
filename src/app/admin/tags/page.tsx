@@ -65,8 +65,8 @@ const AdminTags = () => {
     const type = newType.trim();
     if (!name || !type) {
       toast({
-        title: "Lengkapi form",
-        description: "Nama dan tipe tag wajib diisi.",
+        title: "Fill in both fields",
+        description: "A tag needs a name and a type.",
         variant: "warning",
       });
       return;
@@ -78,7 +78,7 @@ const AdminTags = () => {
       setNewName("");
       // Tipe sengaja dipertahankan supaya menambah banyak tag pada satu tipe
       // tidak perlu mengetik ulang tipenya.
-      toast({ title: "Tag dibuat", description: `${name} (${type})` });
+      toast({ title: "Tag created", description: `${name} (${type})` });
     } catch (err) {
       handleAxiosError(err);
     } finally {
@@ -104,8 +104,8 @@ const AdminTags = () => {
     const type = editType.trim();
     if (!name || !type) {
       toast({
-        title: "Lengkapi form",
-        description: "Nama dan tipe tag wajib diisi.",
+        title: "Fill in both fields",
+        description: "A tag needs a name and a type.",
         variant: "warning",
       });
       return;
@@ -115,7 +115,7 @@ const AdminTags = () => {
     try {
       await updateOne(id, { name, type });
       cancelEdit();
-      toast({ title: "Tag diperbarui", description: `${name} (${type})` });
+      toast({ title: "Tag updated", description: `${name} (${type})` });
     } catch (err) {
       handleAxiosError(err);
     } finally {
@@ -128,7 +128,7 @@ const AdminTags = () => {
     try {
       await deleteOne(tag.id);
       setConfirmDeleteId(null);
-      toast({ title: "Tag dihapus", description: tag.name });
+      toast({ title: "Tag deleted", description: tag.name });
     } catch (err) {
       handleAxiosError(err);
     } finally {
@@ -137,97 +137,102 @@ const AdminTags = () => {
   };
 
   if (isLoading) return <FullScreenLoader />;
-  if (error) return <div className="p-8">Gagal memuat tag.</div>;
+  if (error)
+    return (
+      <div role="alert">
+        Tags could not be loaded. Reload the page to try again.
+      </div>
+    );
 
   const types = Object.keys(visibleTags).sort();
 
   return (
-    <div className="p-8">
+    <div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="mb-8">
-          <h1 className="mb-2 text-3xl font-bold text-black">Tags</h1>
+          <h1 className="mb-1 text-2xl font-semibold tracking-tight">Tags</h1>
           <p className="text-muted-foreground">
-            Kelola tag yang dipakai pada Projects dan Experiences.
+            Tags used on projects and experience entries.
           </p>
         </div>
 
         {/* Form tambah */}
         <form
           onSubmit={handleCreate}
-          className="border-border mb-6 rounded-xl border bg-white p-6 shadow-xs"
+          className="border-border bg-card mb-6 rounded-xl border p-6 shadow-xs"
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
             <div className="space-y-2">
-              <Label htmlFor="tag-name">Nama</Label>
+              <Label htmlFor="tag-name">Name</Label>
               <Input
                 id="tag-name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Go, React, PostgreSQL"
-                className="bg-white"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="tag-type">Tipe</Label>
+              <Label htmlFor="tag-type">Type</Label>
               <Input
                 id="tag-type"
                 list="tag-types"
                 value={newType}
                 onChange={(e) => setNewType(e.target.value)}
                 placeholder="BACKEND, FRONTEND, TOOLS"
-                className="bg-white"
               />
-              <datalist id="tag-types">
-                {knownTypes.map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
             </div>
 
             <Button type="submit" disabled={creating} className="gap-2">
               <Plus className="h-4 w-4" />
-              {creating ? "Menyimpan..." : "Tambah Tag"}
+              {creating ? "Saving…" : "Add tag"}
             </Button>
           </div>
+          {/* Di luar kolom "Type": di dalamnya, elemen tak terlihat ini menjadi
+              anak terakhir dan space-y memberi input margin bawah, sehingga
+              label "Type" tidak sejajar dengan "Name". */}
+          <datalist id="tag-types">
+            {knownTypes.map((t) => (
+              <option key={t} value={t} />
+            ))}
+          </datalist>
         </form>
 
         {/* Pencarian */}
         <div className="mb-6 max-w-sm space-y-2">
-          <Label htmlFor="tag-filter">Cari</Label>
+          <Label htmlFor="tag-filter">Search</Label>
           <Input
             id="tag-filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Saring berdasarkan nama atau tipe..."
-            className="bg-white"
+            placeholder="Filter by name or type…"
           />
         </div>
 
         {tags.length === 0 ? (
-          <div className="border-border rounded-xl border border-dashed bg-white p-12 text-center">
+          <div className="border-border bg-card rounded-xl border border-dashed p-12 text-center">
             <TagIcon className="text-muted-foreground mx-auto mb-3 h-8 w-8" />
-            <p className="text-black">Belum ada tag</p>
+            <p className="text-foreground">No tags yet</p>
             <p className="text-muted-foreground text-sm">
               Tambahkan tag pertama lewat form di atas.
             </p>
           </div>
         ) : types.length === 0 ? (
-          <div className="border-border rounded-xl border border-dashed bg-white p-12 text-center">
-            <p className="text-black">Tidak ada tag yang cocok</p>
+          <div className="border-border bg-card rounded-xl border border-dashed p-12 text-center">
+            <p className="text-foreground">No tags match</p>
           </div>
         ) : (
           <div className="space-y-4">
             {types.map((type) => (
               <div
                 key={type}
-                className="border-border rounded-xl border bg-white p-6 shadow-xs"
+                className="border-border bg-card rounded-xl border p-6 shadow-xs"
               >
                 <div className="mb-4 flex items-center gap-2">
-                  <span className="font-semibold text-black capitalize">
+                  <span className="text-foreground font-semibold capitalize">
                     {type}
                   </span>
                   <span className="text-muted-foreground rounded-md border px-2 py-0.5 text-xs">
@@ -244,17 +249,17 @@ const AdminTags = () => {
                       {editingId === tag.id ? (
                         <>
                           <Input
-                            aria-label="Nama tag"
+                            aria-label="Tag name"
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
-                            className="h-9 max-w-[200px] bg-white"
+                            className="h-9 max-w-[200px]"
                           />
                           <Input
-                            aria-label="Tipe tag"
+                            aria-label="Tag type"
                             list="tag-types"
                             value={editType}
                             onChange={(e) => setEditType(e.target.value)}
-                            className="h-9 max-w-[180px] bg-white"
+                            className="h-9 max-w-[180px]"
                           />
                           <div className="ml-auto flex items-center gap-1">
                             <Button
@@ -265,14 +270,14 @@ const AdminTags = () => {
                               className="gap-1"
                             >
                               <Check className="h-4 w-4" />
-                              {savingId === tag.id ? "Menyimpan..." : "Simpan"}
+                              {savingId === tag.id ? "Saving…" : "Save"}
                             </Button>
                             <Button
                               type="button"
                               size="sm"
                               variant="ghost"
                               onClick={cancelEdit}
-                              aria-label={`Batal edit ${tag.name}`}
+                              aria-label={`Cancel editing ${tag.name}`}
                             >
                               <X className="h-4 w-4" />
                             </Button>
@@ -280,13 +285,13 @@ const AdminTags = () => {
                         </>
                       ) : (
                         <>
-                          <span className="text-black">{tag.name}</span>
+                          <span className="text-foreground">{tag.name}</span>
 
                           <div className="ml-auto flex items-center gap-1">
                             {confirmDeleteId === tag.id ? (
                               <>
                                 <span className="text-muted-foreground text-sm">
-                                  Hapus tag ini?
+                                  Delete this tag?
                                 </span>
                                 <Button
                                   type="button"
@@ -296,8 +301,8 @@ const AdminTags = () => {
                                   disabled={deletingId === tag.id}
                                 >
                                   {deletingId === tag.id
-                                    ? "Menghapus..."
-                                    : "Ya, hapus"}
+                                    ? "Deleting…"
+                                    : "Yes, delete"}
                                 </Button>
                                 <Button
                                   type="button"
@@ -305,7 +310,7 @@ const AdminTags = () => {
                                   variant="ghost"
                                   onClick={() => setConfirmDeleteId(null)}
                                 >
-                                  Batal
+                                  Cancel
                                 </Button>
                               </>
                             ) : (
@@ -324,7 +329,7 @@ const AdminTags = () => {
                                   size="sm"
                                   variant="ghost"
                                   onClick={() => setConfirmDeleteId(tag.id)}
-                                  aria-label={`Hapus ${tag.name}`}
+                                  aria-label={`Delete ${tag.name}`}
                                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 >
                                   <Trash2 className="h-4 w-4" />

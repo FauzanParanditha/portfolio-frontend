@@ -179,14 +179,16 @@ const AdminProjects = () => {
   };
 
   return (
-    <div className="p-8">
+    <div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="mb-2 text-3xl font-bold text-black">Projects</h1>
+            <h1 className="mb-1 text-2xl font-semibold tracking-tight">
+              Projects
+            </h1>
             <p className="text-muted-foreground">
               Manage your portfolio projects
             </p>
@@ -204,7 +206,7 @@ const AdminProjects = () => {
                 Add Project
               </Button>
             </DialogTrigger>
-            <DialogContent className="text-muted-foreground max-h-[90vh] max-w-2xl overflow-y-auto bg-white">
+            <DialogContent className="text-muted-foreground max-h-[90vh] max-w-2xl overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="text-muted-foreground">
                   {editingProject ? "Edit Project" : "Add New Project"}
@@ -276,7 +278,6 @@ const AdminProjects = () => {
                       setFormData({ ...formData, shortDesc: e.target.value })
                     }
                     rows={3}
-                    className="bg-white"
                   />
                 </div>
 
@@ -293,7 +294,6 @@ const AdminProjects = () => {
                       })
                     }
                     rows={6}
-                    className="bg-white"
                   />
                 </div>
 
@@ -349,7 +349,6 @@ const AdminProjects = () => {
                       setFormData({ ...formData, challenge: e.target.value })
                     }
                     rows={4}
-                    className="bg-white"
                   />
                 </div>
 
@@ -361,7 +360,6 @@ const AdminProjects = () => {
                       setFormData({ ...formData, solution: e.target.value })
                     }
                     rows={4}
-                    className="bg-white"
                   />
                 </div>
 
@@ -379,7 +377,6 @@ const AdminProjects = () => {
                     }
                     placeholder={"99.9% uptime\n50% faster load\n..."}
                     rows={4}
-                    className="bg-white"
                   />
                 </div>
 
@@ -397,7 +394,6 @@ const AdminProjects = () => {
                     }
                     placeholder={"Payment Integration\nAdmin Dashboard\n..."}
                     rows={4}
-                    className="bg-white"
                   />
                 </div>
 
@@ -428,7 +424,6 @@ const AdminProjects = () => {
                               },
                             })
                           }
-                          className="bg-white"
                         />
                       </div>
                     ))}
@@ -470,7 +465,7 @@ const AdminProjects = () => {
                   <div className="flex items-center justify-between gap-3">
                     <Label className="text-muted-foreground">Image URL</Label>
                     <UploadButton
-                      label="Unggah cover"
+                      label="Upload cover"
                       onUploaded={(url) =>
                         setFormData((prev) => ({ ...prev, coverImageUrl: url }))
                       }
@@ -484,7 +479,7 @@ const AdminProjects = () => {
                         coverImageUrl: e.target.value,
                       })
                     }
-                    placeholder="Tempel URL, atau pakai tombol unggah"
+                    placeholder="Paste a URL, or use the upload button"
                   />
                 </div>
 
@@ -494,7 +489,7 @@ const AdminProjects = () => {
                       Screenshots URLs (1 line = 1 url)
                     </Label>
                     <UploadButton
-                      label="Tambah screenshot"
+                      label="Add screenshot"
                       onUploaded={(url) =>
                         // Unggahan MENAMBAH baris, tidak menimpa daftar yang ada.
                         setFormData((prev) => ({
@@ -520,7 +515,6 @@ const AdminProjects = () => {
                     }
                     placeholder={"https://...\nhttps://..."}
                     rows={3}
-                    className="bg-white"
                   />
                 </div>
 
@@ -546,7 +540,6 @@ const AdminProjects = () => {
                       setIsOpen(false);
                       resetForm();
                     }}
-                    className="bg-white"
                   >
                     Cancel
                   </Button>
@@ -574,7 +567,7 @@ const AdminProjects = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="border-border bg-card overflow-hidden rounded-xl border bg-white shadow-xs"
+                className="border-border bg-card overflow-hidden rounded-xl border shadow-xs"
               >
                 <div className="bg-muted relative aspect-video">
                   {/* URL cover berasal dari input bebas (host sembarang), jadi
@@ -590,12 +583,12 @@ const AdminProjects = () => {
                     />
                   ) : (
                     <div className="text-muted-foreground flex h-full w-full items-center justify-center text-xs">
-                      Tanpa gambar
+                      No image
                     </div>
                   )}
                 </div>
                 <div className="p-4">
-                  <h3 className="mb-1 font-semibold text-black">
+                  <h3 className="text-foreground mb-1 font-semibold">
                     {project.title}
                   </h3>
                   <p className="text-muted-foreground mb-3 line-clamp-2 text-sm">
@@ -634,7 +627,7 @@ const AdminProjects = () => {
                           href={demoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-muted-foreground hover:text-black"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           <ExternalLink className="h-4 w-4" />
                         </a>
@@ -644,7 +637,7 @@ const AdminProjects = () => {
                           href={repoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-muted-foreground hover:text-black"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           <GithubIcon className="h-4 w-4" />
                         </a>
