@@ -108,7 +108,7 @@ describe("interceptor publicClient", () => {
       publicClient.get("/projects", { adapter: failWith(404) }),
     ).rejects.toBeInstanceOf(AxiosError);
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: "Data tidak ditemukan" }),
+      expect.objectContaining({ description: "Not found" }),
     );
   });
 

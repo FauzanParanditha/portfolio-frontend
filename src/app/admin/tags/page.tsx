@@ -1,6 +1,6 @@
 "use client";
 
-import FullScreenLoader from "@/components/FullScreenLoader";
+import { PageLoader } from "@/components/admin/PageLoader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -136,7 +136,7 @@ const AdminTags = () => {
     }
   };
 
-  if (isLoading) return <FullScreenLoader />;
+  if (isLoading) return <PageLoader />;
   if (error)
     return (
       <div role="alert">
@@ -217,7 +217,7 @@ const AdminTags = () => {
             <TagIcon className="text-muted-foreground mx-auto mb-3 h-8 w-8" />
             <p className="text-foreground">No tags yet</p>
             <p className="text-muted-foreground text-sm">
-              Tambahkan tag pertama lewat form di atas.
+              Add the first one with the form above.
             </p>
           </div>
         ) : types.length === 0 ? (

@@ -27,7 +27,7 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="bg-background text-foreground relative flex min-h-dvh flex-col [color-scheme:dark]">
+    <div className="bg-background text-foreground relative flex min-h-dvh flex-col">
       {/* Cahaya tipis dari atas: memberi kedalaman tanpa menambah elemen. */}
       <div
         aria-hidden="true"
@@ -88,7 +88,7 @@ export function AuthLink({
   return (
     <Link
       href={href}
-      className={`text-foreground rounded-sm underline decoration-zinc-600 underline-offset-4 transition-colors hover:decoration-white ${authFocusRing}`}
+      className={`text-foreground inline-flex min-h-11 items-center rounded-sm underline decoration-zinc-600 underline-offset-4 transition-colors hover:decoration-white ${authFocusRing}`}
     >
       {children}
     </Link>

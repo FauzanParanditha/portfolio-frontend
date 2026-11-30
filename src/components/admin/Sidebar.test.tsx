@@ -61,7 +61,7 @@ describe("Sidebar", () => {
     expect(aktif[0]).toHaveTextContent("Projects");
   });
 
-  it("semua label menu berbahasa Inggris dan ada tautan kembali ke situs", () => {
+  it("memuat kelima menu dan tautan kembali ke situs", () => {
     render(<Sidebar role="admin" />);
     const nav = screen.getByRole("navigation", { name: "Admin" });
     expect(nav).toHaveTextContent(
@@ -78,6 +78,10 @@ describe("Sidebar", () => {
   it("memanggil onNavigate saat sebuah tautan diklik", async () => {
     const onNavigate = vi.fn();
     render(<Sidebar role="admin" onNavigate={onNavigate} />);
+    // jsdom tidak bisa berpindah halaman; cegah supaya tidak ada derau galat.
+    document.addEventListener("click", (e) => e.preventDefault(), {
+      once: true,
+    });
     await userEvent.click(screen.getByRole("link", { name: "Tags" }));
     expect(onNavigate).toHaveBeenCalledTimes(1);
   });

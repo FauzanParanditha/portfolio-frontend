@@ -143,6 +143,12 @@
 
 @layer base {
   :root {
+    /* Situs ini hanya punya tema gelap. Tanpa ini kontrol bawaan peramban
+       (pemilih tanggal, kotak centang, scrollbar, isian otomatis) digambar
+       dengan skema terang — termasuk di dalam dialog, yang dirender di luar
+       pohon halaman sehingga kelas pada pembungkus halaman tidak sampai. */
+    color-scheme: dark;
+
     --background: 0 0% 0%;
     --foreground: 0 0% 100%;
 
@@ -172,6 +178,13 @@
     --ring: 0 0% 100%;
 
     --radius: 0.5rem;
+
+    /* Warna status toast (src/components/ui/toast.tsx). Sebelumnya dipakai
+       tanpa pernah didefinisikan: deklarasinya gugur dan toast info/success/
+       warning tampil tanpa latar, teksnya menumpuk di atas isi halaman. */
+    --toast-info: 199 89% 62%;
+    --toast-success: 142 69% 58%;
+    --toast-warning: 38 92% 60%;
 
     --sidebar-background: 0 0% 5%;
     --sidebar-foreground: 0 0% 90%;

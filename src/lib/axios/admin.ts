@@ -77,15 +77,18 @@ adminClient.interceptors.response.use(
       if (window.location.pathname.startsWith("/admin")) {
         await logoutSession();
         toast({
-          title: "Sesi admin berakhir.",
-          description: "Silakan login ulang.",
+          title: "Your session has ended.",
+          description: "Please sign in again.",
           variant: "warning",
         });
         // Sama seperti logout: reload penuh agar cache SWR & state admin
         // benar-benar dibuang saat sesi berakhir. Lagi pula berkas ini bukan
         // komponen React, jadi useRouter() memang tidak tersedia di sini.
+        // Bawa alamat asal supaya sesudah masuk lagi kembali ke halaman
+        // yang sama (halaman login menyaringnya lewat sanitizeInternalPath).
+        const asal = window.location.pathname + window.location.search;
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = "/auth/login";
+        window.location.href = `/auth/login?redirect=${encodeURIComponent(asal)}`;
       }
       return Promise.reject(error);
     }
@@ -93,7 +96,8 @@ adminClient.interceptors.response.use(
     const data = error.response?.data;
     // `||`, bukan `??`: pesan string kosong juga jatuh ke teks bawaan.
     const msg = data?.error?.message || data?.message || "Server Error";
-    if (status && status !== 401) {
+    // skipErrorToast (lihat publicClient): pemanggil menampilkan galatnya sendiri.
+    if (status && status !== 401 && !original?.skipErrorToast) {
       toast({ title: `Error ${status}`, description: msg, variant: "warning" });
     }
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import publicClient from "@/lib/axios/public";
 import { handleAxiosError } from "@/lib/handleAxiosError";
+import axios from "axios";
 import { Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
@@ -27,6 +28,8 @@ export default function ResetPasswordForm() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Tautan ditolak server (kedaluwarsa, sudah dipakai, atau rusak).
+  const [linkRejected, setLinkRejected] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
 
@@ -65,15 +68,38 @@ export default function ResetPasswordForm() {
       });
       router.replace("/auth/login");
     } catch (err) {
-      handleAxiosError(err);
+      // 4xx selain 429 = tautannya sendiri yang ditolak: galat yang memang
+      // diharapkan terjadi, jadi ditampilkan di tempat form — dengan jalan
+      // keluar — bukan sebagai toast yang hilang sendiri.
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      if (status && status >= 400 && status < 500 && status !== 429) {
+        setLinkRejected(true);
+      } else {
+        handleAxiosError(err);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  if (!token) {
+  if (linkRejected) {
     return (
       <div role="alert" className="space-y-3 text-sm">
+        <p className="text-foreground font-medium">This link no longer works</p>
+        <p className="text-muted-foreground leading-relaxed">
+          Reset links can be used once and expire after a short time. Request a
+          new one to set your password.
+        </p>
+        <p>
+          <AuthLink href="/auth/forgot-password">Request a new link</AuthLink>
+        </p>
+      </div>
+    );
+  }
+
+  if (!token) {
+    return (
+      <div className="space-y-3 text-sm">
         <p className="text-foreground font-medium">This link is incomplete</p>
         <p className="text-muted-foreground leading-relaxed">
           The reset token is missing from the address. Open the link straight

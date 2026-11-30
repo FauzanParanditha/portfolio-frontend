@@ -1,6 +1,6 @@
 "use client";
 
-import FullScreenLoader from "@/components/FullScreenLoader";
+import { PageLoader } from "@/components/admin/PageLoader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -186,8 +186,13 @@ const AdminExperience = () => {
     }
   };
 
-  if (isLoading) return <FullScreenLoader />;
-  if (error) return <div className="p-8">Failed to load experiences.</div>;
+  if (isLoading) return <PageLoader />;
+  if (error)
+    return (
+      <div role="alert">
+        Experience could not be loaded. Reload the page to try again.
+      </div>
+    );
 
   return (
     <div>

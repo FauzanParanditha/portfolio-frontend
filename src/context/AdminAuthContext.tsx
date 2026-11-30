@@ -2,9 +2,11 @@
 
 import adminClient from "@/lib/axios/admin";
 import publicClient from "@/lib/axios/public";
+import axios from "axios";
 import {
   createContext,
   ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -23,6 +25,15 @@ interface AdminAuthContextValue {
   user: AdminUser | null;
   loading: boolean;
   isAuthenticated: boolean;
+  /**
+   * `true` = sesi tidak bisa DIPERIKSA (server tidak terjangkau atau galat
+   * 5xx) — berbeda dari "tidak punya sesi". Pemakai harus menawarkan coba
+   * lagi, bukan mengalihkan ke login: cookie masih ada, jadi halaman login
+   * akan memantulkan kembali ke /admin dan pengguna melihat halaman kosong.
+   */
+  unreachable: boolean;
+  /** Ulangi pemeriksaan sesi (dipakai tombol "Try again"). */
+  retry: () => void;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -34,21 +45,42 @@ const AdminAuthContext = createContext<AdminAuthContextValue | undefined>(
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unreachable, setUnreachable] = useState(false);
 
   // Restore sesi saat load: cookie HttpOnly `access_token` dikirim otomatis
   // oleh browser (withCredentials). /me sukses → terautentikasi; 401 → tidak.
-  useEffect(() => {
-    adminClient
-      .get("/me")
-      .then((res) => {
-        // envelope seragam: { data: { id, name, email, role } }
-        setUser(res.data.data);
-      })
-      .catch(() => {
-        setUser(null);
-      })
-      .finally(() => setLoading(false));
+  const probe = useCallback(() => {
+    return (
+      adminClient
+        // Pemeriksaan pasif di semua halaman (termasuk publik): galatnya
+        // ditampilkan pemakai konteks ini, bukan toast dari interceptor.
+        .get("/me", { skipErrorToast: true })
+        .then((res) => {
+          // envelope seragam: { data: { id, name, email, role } }
+          setUser(res.data.data);
+          setUnreachable(false);
+        })
+        .catch((err: unknown) => {
+          setUser(null);
+          // Tanpa response (jaringan/timeout) atau 5xx = TIDAK TAHU, bukan
+          // "tidak login". Selain itu (401/403) = memang tanpa sesi.
+          const status = axios.isAxiosError(err)
+            ? err.response?.status
+            : undefined;
+          setUnreachable(status === undefined || status >= 500);
+        })
+        .finally(() => setLoading(false))
+    );
   }, []);
+
+  useEffect(() => {
+    void probe();
+  }, [probe]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    void probe();
+  }, [probe]);
 
   async function login(email: string, password: string) {
     setLoading(true);
@@ -63,8 +95,11 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         { withCredentials: true, skipErrorToast: true },
       );
 
-      const me = await adminClient.get("/me");
+      // skipErrorToast: kegagalan di sini ditampilkan form login sendiri
+      // (lihat loginErrorMessage) — tanpa itu muncul dua pesan sekaligus.
+      const me = await adminClient.get("/me", { skipErrorToast: true });
       setUser(me.data.data);
+      setUnreachable(false);
     } finally {
       setLoading(false);
     }
@@ -77,8 +112,14 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // best-effort — tetap bersihkan state & redirect
     } finally {
-      setUser(null);
-      if (typeof window !== "undefined") {
+      // `user` SENGAJA tidak dikosongkan lebih dulu: itu memicu layout admin
+      // mengalihkan ke /auth/login?redirect=<halaman terakhir>, berbalapan
+      // dengan muat-ulang penuh di bawah — dan pengguna yang baru saja keluar
+      // tidak semestinya dikembalikan ke halaman itu saat masuk lagi.
+      // Muat-ulang penuh membuang seluruh state, termasuk `user`.
+      if (typeof window === "undefined") {
+        setUser(null);
+      } else {
         // Sengaja reload penuh, bukan router.push: saat logout kita ingin
         // SELURUH state klien ikut hilang (cache SWR berisi data admin, state
         // komponen, dsb). Navigasi client-side akan menyisakannya di memori.
@@ -94,6 +135,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         user,
         loading,
         isAuthenticated: !!user,
+        unreachable,
+        retry,
         login,
         logout,
       }}

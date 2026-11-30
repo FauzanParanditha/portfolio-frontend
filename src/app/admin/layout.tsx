@@ -2,8 +2,11 @@
 
 import { Sidebar } from "@/components/admin/Sidebar";
 import { Topbar } from "@/components/admin/TopBar";
+import { BrandMark } from "@/components/BrandMark";
 import FullScreenLoader from "@/components/FullScreenLoader";
+import { Button } from "@/components/ui/button";
 import { useAdminAuth } from "@/context/AdminAuthContext";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -12,7 +15,7 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading, isAuthenticated } = useAdminAuth();
+  const { user, loading, isAuthenticated, unreachable, retry } = useAdminAuth();
   const router = useRouter();
   const role = user?.role;
 
@@ -21,21 +24,47 @@ export default function AdminLayout({
     // `user` kosong — padahal ia selalu kosong selama /me masih berjalan —
     // sehingga memuat ulang /admin/projects melempar ke login lalu kembali
     // ke /admin: halaman yang sedang dibuka hilang.
-    if (loading || isAuthenticated) return;
+    // Server tidak terjangkau BUKAN "tidak login": cookie-nya masih ada, jadi
+    // halaman login akan memantulkan kembali ke sini dan yang terlihat hanya
+    // halaman hitam kosong. Untuk keadaan itu tampilkan pesan + coba lagi.
+    if (loading || isAuthenticated || unreachable) return;
 
     // Bawa alamat asal, supaya sesudah login kembali ke halaman yang sama
     // (halaman login menyaringnya lewat sanitizeInternalPath).
     const asal = window.location.pathname + window.location.search;
     router.replace(`/auth/login?redirect=${encodeURIComponent(asal)}`);
-  }, [loading, isAuthenticated, router]);
+  }, [loading, isAuthenticated, unreachable, router]);
 
   if (loading) return <FullScreenLoader />;
+  if (unreachable) {
+    return (
+      <div className="bg-background text-foreground flex min-h-dvh items-center justify-center px-4">
+        <div role="alert" className="w-full max-w-sm space-y-4">
+          <BrandMark className="size-8" />
+          <h1 className="text-xl font-semibold tracking-tight">
+            Can&apos;t reach the server
+          </h1>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            Your session could not be checked, so the admin area can&apos;t open
+            yet. Nothing was changed.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={retry}>Try again</Button>
+            <Link
+              href="/"
+              className="text-muted-foreground hover:text-foreground flex min-h-11 items-center rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Back to site
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!isAuthenticated) return null; // sedang dialihkan
 
   return (
-    // [color-scheme:dark]: kontrol bawaan peramban (pemilih tanggal, kotak
-    // centang, scrollbar) ikut gelap — tanpa itu ikon kalender tak terlihat.
-    <div className="bg-background text-foreground min-h-dvh accent-white [color-scheme:dark] md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="bg-background text-foreground min-h-dvh accent-white md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       {/* Sidebar tetap hanya di layar lebar; di ponsel ia menjadi laci. */}
       <aside className="border-border bg-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh border-r md:block">
         <Sidebar role={role} />

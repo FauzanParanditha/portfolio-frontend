@@ -39,19 +39,19 @@ const toastVariants = cva(
 
         // ✅ status variants: pakai “tinted surface” + border lebih terang
         info:
-          "bg-[hsl(var(--toast-info)/0.12)] text-[hsl(var(--toast-info)/0.95)] border-[hsl(var(--toast-info)/0.35)] " +
+          "bg-[color-mix(in_oklab,hsl(var(--toast-info))_14%,hsl(var(--card)))] text-[hsl(var(--toast-info)/0.95)] border-[hsl(var(--toast-info)/0.35)] " +
           "shadow-[0_0_0_1px_hsl(var(--toast-info)/0.12),0_10px_30px_-10px_hsl(var(--toast-info)/0.25)]",
 
         success:
-          "bg-[hsl(var(--toast-success)/0.12)] text-[hsl(var(--toast-success)/0.95)] border-[hsl(var(--toast-success)/0.35)] " +
+          "bg-[color-mix(in_oklab,hsl(var(--toast-success))_14%,hsl(var(--card)))] text-[hsl(var(--toast-success)/0.95)] border-[hsl(var(--toast-success)/0.35)] " +
           "shadow-[0_0_0_1px_hsl(var(--toast-success)/0.12),0_10px_30px_-10px_hsl(var(--toast-success)/0.22)]",
 
         warning:
-          "bg-[hsl(var(--toast-warning)/0.12)] text-[hsl(var(--toast-warning)/0.95)] border-[hsl(var(--toast-warning)/0.35)] " +
+          "bg-[color-mix(in_oklab,hsl(var(--toast-warning))_14%,hsl(var(--card)))] text-[hsl(var(--toast-warning)/0.95)] border-[hsl(var(--toast-warning)/0.35)] " +
           "shadow-[0_0_0_1px_hsl(var(--toast-warning)/0.12),0_10px_30px_-10px_hsl(var(--toast-warning)/0.25)]",
 
         destructive:
-          "destructive group bg-[hsl(var(--destructive)/0.14)] " +
+          "destructive group bg-[color-mix(in_oklab,hsl(var(--destructive))_16%,hsl(var(--card)))] " +
           "text-[hsl(var(--destructive)/0.95)] border-[hsl(var(--destructive)/0.4)] " +
           "shadow-[0_0_0_1px_hsl(var(--destructive)/0.12),0_10px_30px_-10px_hsl(var(--destructive)/0.25)]",
       },
@@ -99,7 +99,7 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      "text-foreground/50 hover:text-foreground absolute top-2 right-2 rounded-md p-1 opacity-0 transition-opacity group-hover:opacity-100 group-[.destructive]:text-red-300 hover:group-[.destructive]:text-red-50 focus:opacity-100 focus:ring-2 focus:outline-hidden focus:group-[.destructive]:ring-red-400 focus:group-[.destructive]:ring-offset-red-600",
+      "absolute top-2 right-2 rounded-md p-1 text-current opacity-0 transition-opacity group-hover:opacity-100 group-[.destructive]:text-red-300 hover:group-[.destructive]:text-red-50 focus:opacity-100 focus:ring-2 focus:outline-hidden focus:group-[.destructive]:ring-red-400 focus:group-[.destructive]:ring-offset-red-600",
       className,
     )}
     toast-close=""

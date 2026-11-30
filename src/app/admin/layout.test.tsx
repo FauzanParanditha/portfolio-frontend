@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const replace = vi.fn();
@@ -25,6 +26,8 @@ const auth = (o: Record<string, unknown>) => ({
   user: null,
   loading: false,
   isAuthenticated: false,
+  unreachable: false,
+  retry: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
   ...o,
@@ -52,7 +55,7 @@ describe("AdminLayout", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect(screen.queryByText("isi admin")).not.toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
   });
 
   it("tanpa sesi: ke halaman login sambil membawa alamat asal (path + query)", () => {
@@ -68,6 +71,27 @@ describe("AdminLayout", () => {
       "/auth/login?redirect=%2Fadmin%2Fprojects%3Fpage%3D2",
     );
     expect(screen.queryByText("isi admin")).not.toBeInTheDocument();
+  });
+
+  // Cookie masih ada tetapi /me tidak terjawab (backend mati, timeout, 5xx):
+  // mengalihkan ke login hanya membuat gerbang proxy memantulkan kembali ke
+  // /admin, dan yang terlihat halaman hitam kosong tanpa pesan.
+  it("server tidak terjangkau: pesan dan coba lagi, TANPA pengalihan", async () => {
+    const retry = vi.fn();
+    mockAuth.mockReturnValue(auth({ unreachable: true, retry }));
+    render(
+      <AdminLayout>
+        <p>isi admin</p>
+      </AdminLayout>,
+    );
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByText("isi admin")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Can't reach the server",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it("dengan sesi: menampilkan isi di dalam kerangka, tanpa pengalihan", () => {

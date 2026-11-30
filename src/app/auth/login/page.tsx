@@ -13,7 +13,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Sign in"
-      description="Manage the projects, experience and messages shown on the site."
+      description="Manage your projects, experience and contact messages."
       footer={
         <AuthLink href="/auth/forgot-password">Forgot password?</AuthLink>
       }

@@ -93,7 +93,7 @@ const AdminOverview = () => {
         <div role="alert" className={`${cardClass} space-y-3`}>
           <p className="font-medium">The overview could not be loaded.</p>
           <p className="text-muted-foreground text-sm">
-            The API did not answer. Your content is not affected.
+            Something went wrong while loading it. Your content is not affected.
           </p>
           <Button size="sm" variant="outline" onClick={() => mutate()}>
             Try again
