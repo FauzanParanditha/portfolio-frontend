@@ -239,10 +239,19 @@ function Slot({
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+        // Ukuran huruf `<select>` dipakai peramban untuk menggambar daftar
+        // pilihan bawaannya — tanpa `text-base` ia mewarisi ukuran kalimat
+        // (±2.5rem) dan daftarnya jadi raksasa. 16px juga mencegah iOS
+        // memperbesar halaman saat pemilih diketuk. `color-scheme: dark`
+        // membuat daftar bawaan gelap, serasi dengan kartu hero.
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none font-sans text-base font-normal tracking-normal [color-scheme:dark] opacity-0"
       >
         {options.map((o) => (
-          <option key={o.value || "any"} value={o.value} className="bg-ink">
+          <option
+            key={o.value || "any"}
+            value={o.value}
+            className="bg-ink text-cream text-base"
+          >
             {o.label}
           </option>
         ))}
