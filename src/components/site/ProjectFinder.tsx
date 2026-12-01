@@ -1,6 +1,8 @@
 "use client";
 
+import { FinderSelect, SlotWord } from "@/components/site/FinderSelect";
 import { ProjectCover } from "@/components/site/ProjectCover";
+import { usePointerFine } from "@/hooks/use-pointer-fine";
 import {
   ANY,
   type Combo,
@@ -40,9 +42,9 @@ const SHOWN = 3;
  * Backend hanya menyaring menurut tag; jenis (kategori) disaring di halaman,
  * dan panel menyebutkannya.
  *
- * SLOT. `<select>` asli (keyboard, pembaca layar, pemilih bawaan ponsel)
- * yang dibuat transparan di atas kata berpil bara yang menampilkan
- * pilihannya — kalimat tetap terbaca seperti kalimat.
+ * SLOT. Kata berpil bara yang menampilkan pilihannya — kalimat tetap
+ * terbaca seperti kalimat. Tetikus/trackpad: dropdown kustom gaya Ember;
+ * layar sentuh: `<select>` asli transparan di atasnya (lihat `Slot`).
  */
 export function ProjectFinder({
   projects,
@@ -207,10 +209,35 @@ export function ProjectFinder({
 }
 
 /**
- * Satu slot kalimat: kata berpil bara yang terlihat, dengan `<select>` asli
- * transparan di atasnya (menangani klik, keyboard, dan pemilih ponsel).
+ * Satu slot kalimat. Dengan tetikus/trackpad: dropdown kustom gaya Ember
+ * (`FinderSelect`). Dengan layar sentuh — dan di server sebelum hidrasi —
+ * `<select>` asli transparan di atas kata berpil, karena pemilih bawaan
+ * ponsel lebih nyaman di sana.
  */
-function Slot({
+function Slot(props: {
+  id: string;
+  label: string;
+  value: string;
+  display: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  const fine = usePointerFine();
+  if (!fine) return <NativeSlot {...props} />;
+  return (
+    <FinderSelect
+      id={props.id}
+      label={props.label}
+      value={props.value}
+      options={props.options}
+      onChange={props.onChange}
+    >
+      <SlotWord>{props.display}</SlotWord>
+    </FinderSelect>
+  );
+}
+
+function NativeSlot({
   id,
   label,
   value,

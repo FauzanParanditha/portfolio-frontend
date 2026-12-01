@@ -853,6 +853,21 @@
     .finder-card {
       animation: index-swap 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
+    /* Daftar dropdown kalimat pencari: muncul dari pemicunya. */
+    .finder-list {
+      animation: finder-list-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+}
+
+@keyframes finder-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
