@@ -19,4 +19,15 @@ describe("Footer", () => {
       screen.getByText(String(location?.value).toUpperCase()),
     ).toBeInTheDocument();
   });
+
+  it("Work dan All projects menjadi satu tautan: Work → /projects", () => {
+    render(<Footer />);
+    expect(screen.getByRole("link", { name: "Work" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    expect(
+      screen.queryByRole("link", { name: "All projects" }),
+    ).not.toBeInTheDocument();
+  });
 });
