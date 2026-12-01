@@ -626,6 +626,38 @@
     background-position: 50% 100%;
   }
 
+  /* Bagian bara yang langsung disusul footer (tinta rata). Di `.ember-glow`
+     biasa pusat cahayanya di bawah tepi, jadi nyala paling terang tepat di
+     batas footer dan terpotong tajam. Di sini pusatnya dinaikkan ke
+     tengah-bawah (gambar 140% yang ditambatkan ke bawah: y 80% ≈ 72% tinggi
+     bagian), lalu tepi bawahnya dipudarkan ke tinta. Pudar itu lapisan
+     terpisah karena latar bara ikut bergeser oleh `ember-drift`; pudar
+     harus diam di tepi. */
+  .ember-glow.ember-reda {
+    isolation: isolate;
+    background-image:
+      radial-gradient(
+        55% 40% at 70% 80%,
+        color-mix(in oklab, var(--color-ember) 80%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 35% at 15% 78%,
+        color-mix(in oklab, var(--color-rust) 85%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(180deg, var(--color-ink) 35%, var(--color-ink-2) 100%);
+  }
+  .ember-reda::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 22%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, var(--color-ink));
+  }
+
   /* Poster hero & pil di dalam judul: cairan bara yang mengalir pelan. */
   .ember-fluid {
     background-image:

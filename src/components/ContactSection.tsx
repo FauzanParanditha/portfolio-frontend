@@ -26,7 +26,7 @@ export const ContactSection = () => {
     <section
       id="contact"
       aria-labelledby="contact-title"
-      className="band-ink ember-glow grain relative overflow-hidden py-32 md:py-48"
+      className="band-ink ember-glow ember-reda grain relative overflow-hidden py-32 md:py-48"
     >
       <div className="mx-auto grid w-full max-w-[1400px] gap-16 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-14">
         <div className="flex flex-col lg:col-span-6">

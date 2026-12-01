@@ -19,7 +19,7 @@ export function CtaBand({
   return (
     <section
       aria-labelledby="cta-title"
-      className="band-ink ember-glow grain relative overflow-hidden py-32 md:py-44"
+      className="band-ink ember-glow ember-reda grain relative overflow-hidden py-32 md:py-44"
     >
       <div className="mx-auto flex w-full max-w-[1400px] flex-col items-start gap-10 px-5 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-14">
         <div className="max-w-4xl">

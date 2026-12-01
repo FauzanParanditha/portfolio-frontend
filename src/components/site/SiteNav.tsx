@@ -49,7 +49,7 @@ export function SiteNav() {
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-4 sm:px-4">
       <div
         className={cn(
-          "border-cream/10 bg-ink/75 text-cream pointer-events-auto w-full max-w-[920px] border shadow-[0_20px_50px_-24px_rgba(22,12,7,0.65)] backdrop-blur-xl transition-[border-radius] duration-300",
+          "border-cream/10 bg-ink/90 text-cream pointer-events-auto w-full max-w-[920px] border shadow-[0_20px_50px_-24px_rgba(22,12,7,0.65)] backdrop-blur-xl transition-[border-radius] duration-300",
           open ? "rounded-[1.75rem]" : "rounded-full",
         )}
       >
