@@ -1,4 +1,3 @@
-import { ProcessProgress } from "@/components/site/ProcessProgress";
 import { ProcessVisual } from "@/components/site/ProcessVisual";
 import { PROFILE } from "@/content/profile";
 import { BACKEND_REPO_URL, PROCESS_STEPS } from "@/content/process";
@@ -26,8 +25,8 @@ import type { CSSProperties } from "react";
  */
 export function ProcessSteps() {
   return (
-    // overflow-clip, bukan hidden: `hidden` menjadikan bagian ini wadah gulir
-    // dan mematikan `position: sticky` bilah kemajuan di dalamnya.
+    // overflow-clip, bukan hidden: lapisan parallax boleh keluar batas blok
+    // tanpa menjadikan bagian ini wadah gulir.
     <section
       id="process"
       aria-labelledby="process-title"
@@ -57,14 +56,11 @@ export function ProcessSteps() {
           </div>
         </div>
 
-        <ProcessProgress labels={PROCESS_STEPS.map((s) => s.label)} />
-
         <ol className="flex flex-col">
           {PROCESS_STEPS.map((step, i) => (
             <li
               key={step.label}
               id={`process-step-${i}`}
-              data-process-step={i}
               className="process-step relative grid scroll-mt-40 gap-8 py-12 md:gap-10 md:py-24 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-28"
             >
               {/* Lapis 1 — paling lambat: cahaya bara. */}

@@ -891,10 +891,12 @@
     }
     /* Semua chip bergeser SAMA jauh (chip yang terbungkus ke baris berikut
        tidak menimpa baris di atasnya); bertahapnya lewat titik mulai yang
-       mundur menurut --i. */
+       mundur menurut --i. Chip naik lalu BERHENTI di tempatnya (0), tidak
+       melewatinya: paragraf di atasnya diam, jadi nilai negatif membuat chip
+       menimpa baris terakhir paragraf saat blok mendekati tepi atas. */
     .px-chip {
       --px-from: 64px;
-      --px-to: -36px;
+      --px-to: 0px;
       animation-name: px-chip;
       animation-range: entry calc(8% + var(--i, 0) * 7%) cover 72%;
     }

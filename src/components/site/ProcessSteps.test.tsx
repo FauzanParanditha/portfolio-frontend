@@ -1,38 +1,10 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { ProcessSteps } from "@/components/site/ProcessSteps";
 import { BACKEND_REPO_URL, PROCESS_STEPS } from "@/content/process";
-
-/** IntersectionObserver tiruan: test memilih blok yang melintasi tengah layar. */
-let lintasi: (step: number) => void = () => {};
-beforeEach(() => {
-  class IO {
-    private els: Element[] = [];
-    constructor(private cb: IntersectionObserverCallback) {
-      lintasi = (step) =>
-        this.cb(
-          this.els
-            .filter(
-              (el) => el.getAttribute("data-process-step") === String(step),
-            )
-            .map(
-              (target) =>
-                ({ target, isIntersecting: true }) as IntersectionObserverEntry,
-            ),
-          this as unknown as IntersectionObserver,
-        );
-    }
-    observe(el: Element) {
-      this.els.push(el);
-    }
-    disconnect() {}
-  }
-  vi.stubGlobal("IntersectionObserver", IO);
-});
-afterEach(() => vi.unstubAllGlobals());
 
 describe("ProcessSteps", () => {
   it("empat langkah: Model → Contract → Build & test → Ship, masing-masing bersumber", () => {
@@ -59,21 +31,6 @@ describe("ProcessSteps", () => {
     expect(
       within(lists[3]).getByText("update.sh --rollback"),
     ).toBeInTheDocument();
-  });
-
-  it("bilah kemajuan: langkah aktif mengikuti blok di tengah layar", () => {
-    render(<ProcessSteps />);
-    const nav = screen.getByRole("navigation", { name: "Process steps" });
-    const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(4);
-    expect(links[0]).toHaveAttribute("aria-current", "step");
-    expect(links[2]).toHaveAttribute("href", "#process-step-2");
-
-    act(() => lintasi(2));
-    expect(links[2]).toHaveAttribute("aria-current", "step");
-    expect(screen.getByTestId("process-counter").textContent).toMatch(
-      /03 — 04/,
-    );
   });
 
   it("lapisan parallax ada di tiap blok: cahaya, nomor bergaris luar, kartu, chip", () => {
