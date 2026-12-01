@@ -73,13 +73,17 @@ export function StackAccordion({ groups }: { groups: SkillGroup[] }) {
                         : "focus-visible:outline-clay",
                     )}
                   >
+                    {/* Nomor urut irisan (hiasan, bukan jumlah item — jumlahnya
+                        ada di panel). Disembunyikan dari pembaca layar supaya
+                        nama tombol tetap nama kelompoknya saja. */}
                     <span
+                      aria-hidden="true"
                       className={cn(
                         "font-mono text-[11px] tracking-[0.18em] uppercase max-lg:ml-auto lg:pl-7",
                         open ? "text-dust" : "text-stone",
                       )}
                     >
-                      {String(group.names.length).padStart(2, "0")}
+                      {String(i + 1).padStart(2, "0")}
                     </span>
                     <span
                       className={cn(
@@ -105,6 +109,10 @@ export function StackAccordion({ groups }: { groups: SkillGroup[] }) {
                   hidden={!open}
                   className="px-6 pb-7 lg:absolute lg:inset-x-0 lg:bottom-0 lg:px-8 lg:pb-8"
                 >
+                  <p className="text-dust mb-3 font-mono text-[11px] tracking-[0.18em] uppercase">
+                    {group.names.length}{" "}
+                    {group.names.length === 1 ? "tool" : "tools"}
+                  </p>
                   <p className="text-cream mb-5 hidden text-[clamp(2.5rem,4vw,3.75rem)] leading-none font-semibold tracking-[-0.045em] capitalize lg:block">
                     {group.type}
                   </p>

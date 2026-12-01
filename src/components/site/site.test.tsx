@@ -158,6 +158,13 @@ describe("StackAccordion", () => {
     expect(screen.getByText("PostgreSQL")).toBeVisible();
     expect(screen.getByText("Go")).not.toBeVisible();
 
+    // Nomor di irisan adalah urutan (01, 02), bukan jumlah item; jumlahnya
+    // ditulis di panel.
+    expect(screen.getByText("01")).toBeInTheDocument();
+    expect(screen.getByText("02")).toBeInTheDocument();
+    expect(first).toHaveAccessibleName("language");
+    expect(screen.getByText("1 tool")).toBeVisible();
+
     // Panel yang dikendalikan memang ada (aria-controls tidak menggantung).
     expect(
       document.getElementById(second.getAttribute("aria-controls")!),
