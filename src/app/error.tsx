@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/lib/errorInfo";
 import { RotateCw, TriangleAlert } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /**
@@ -25,6 +26,10 @@ export default function RootError({
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const { digest } = describeError(error);
+  // Area kerja (/admin, /auth) tetap memakai tema terang/gelapnya sendiri;
+  // halaman publik mendapat tampilan situs.
+  const pathname = usePathname();
+  const site = !/^\/(admin|auth)(\/|$)/.test(pathname ?? "");
 
   useEffect(() => {
     console.error(error);
@@ -34,7 +39,7 @@ export default function RootError({
   }, [error]);
 
   return (
-    <ErrorPage>
+    <ErrorPage site={site}>
       <ErrorMessage
         icon={TriangleAlert}
         label="Error"

@@ -1,16 +1,19 @@
-import { ProjectCardOverlay } from "@/components/ProjectCardOverlay";
-import { ProjectImage } from "@/components/ProjectImage";
 import { GithubIcon } from "@/components/icons/BrandIcons";
 import { ProjectSearch } from "@/components/projects/ProjectSearch";
-import { Button } from "@/components/ui/button";
+import { CtaBand } from "@/components/site/CtaBand";
+import { ProjectCover } from "@/components/site/ProjectCover";
+import { SiteShell } from "@/components/site/SiteShell";
+import { wideCards } from "@/lib/gridSpans";
 import { safeHttpUrl } from "@/lib/safeUrl";
+import { cn } from "@/lib/utils";
 import {
   parseProjectsQuery,
   projectsHref,
   projectsMeta,
 } from "@/lib/projectsMeta";
 import { getProjectsPage, getUsedProjectTags } from "@/lib/server/portfolio";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import type { Project } from "@/types/portfolio";
+import { ArrowUpRight, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -95,267 +98,276 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
     getUsedProjectTags(),
   ]);
 
-  const { projects, totalPages } = result;
+  const { projects, total, totalPages } = result;
   const hasFilter = q !== "" || tag !== "";
+  const wide = wideCards(projects.length);
 
   return (
-    <div className="bg-background min-h-screen font-sans">
-      {/* Header */}
-      <header className="bg-background/80 sticky top-0 z-50 py-6 backdrop-blur-md">
-        <div className="container mx-auto flex items-center justify-between px-6 lg:px-12">
-          <Link href="/">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-2 transition-opacity hover:bg-transparent hover:opacity-70"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to Home
-            </Button>
-          </Link>
-          <h1 className="text-xl font-medium tracking-tight">Projects</h1>
-        </div>
-      </header>
-
-      {/* Hero */}
-      <section className="px-6 py-20 lg:px-12 lg:py-32">
-        <div className="container mx-auto">
-          <h2 className="rise-in mb-8 max-w-4xl text-5xl font-medium tracking-tight md:text-7xl lg:text-8xl">
-            Selected Works
-          </h2>
-
+    <SiteShell>
+      {/* Kepala halaman: pita tinta yang menyambung ke navigasi. */}
+      <section
+        aria-labelledby="projects-title"
+        className="band-ink ember-glow grain relative overflow-hidden"
+      >
+        <div className="mx-auto grid w-full max-w-[1400px] gap-8 px-5 pt-36 pb-20 sm:px-8 md:pt-44 md:pb-28 lg:grid-cols-12 lg:items-end lg:px-14">
+          <h1
+            id="projects-title"
+            className="rise-in text-cream text-[clamp(3.25rem,8vw,8rem)] leading-[0.88] font-semibold tracking-[-0.055em] lg:col-span-7"
+          >
+            Selected <span className="text-ember-hot">works</span>
+          </h1>
           <p
-            className="rise-in text-muted-foreground max-w-2xl text-lg md:text-xl"
-            style={{ animationDelay: "100ms" }}
+            className="rise-in text-cream/75 max-w-md text-lg leading-relaxed md:text-xl lg:col-span-5 lg:justify-self-end"
+            style={{ animationDelay: "70ms" }}
           >
             A collection of digital experiences and solutions, focused on clean
             design and robust engineering.
           </p>
+        </div>
+      </section>
 
+      <section
+        aria-label="Search and filter"
+        className="bg-cream text-ink mx-auto w-full max-w-[1400px] px-5 pt-14 sm:px-8 md:pt-20 lg:px-14"
+      >
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <ProjectSearch initialQuery={q} />
+          <p className="text-stone font-mono text-xs tracking-[0.16em] uppercase tabular-nums">
+            {total} {total === 1 ? "project" : "projects"}
+            {hasFilter ? " found" : ""}
+          </p>
+        </div>
 
-          {/* Filter tag. Tautan biasa, bukan tombol — bisa dibuka di tab baru,
-              dan berfungsi tanpa JavaScript sama sekali. */}
-          {tagNames.length > 0 ? (
-            <nav aria-label="Filter berdasarkan tag" className="mt-12">
-              <ul className="flex flex-wrap gap-x-6 gap-y-3">
-                <li>
-                  <Link
-                    href={projectsHref({ q })}
-                    aria-current={tag === "" ? "page" : undefined}
-                    className={`flex min-h-11 items-center text-sm tracking-wide transition-all ${
-                      tag === ""
-                        ? "border-foreground border-b pb-1 font-medium opacity-100"
-                        : "opacity-60 hover:opacity-100"
-                    }`}
-                  >
-                    All
-                  </Link>
-                </li>
-                {tagNames.map((name) => (
-                  <li key={name}>
+        {/* Filter tag. Tautan biasa, bukan tombol — bisa dibuka di tab baru,
+            dan berfungsi tanpa JavaScript sama sekali. */}
+        {tagNames.length > 0 ? (
+          <nav aria-label="Filter by tag" className="mt-8">
+            <ul className="flex flex-wrap gap-2">
+              {[
+                { label: "All", value: "" },
+                ...tagNames.map((n) => ({ label: n, value: n })),
+              ].map((item) => {
+                const current = tag === item.value;
+                return (
+                  <li key={item.label}>
                     <Link
-                      href={projectsHref({ q, tag: name })}
-                      aria-current={tag === name ? "page" : undefined}
-                      className={`flex min-h-11 items-center text-sm tracking-wide transition-all ${
-                        tag === name
-                          ? "border-foreground border-b pb-1 font-medium opacity-100"
-                          : "opacity-60 hover:opacity-100"
-                      }`}
+                      href={projectsHref({ q, tag: item.value || undefined })}
+                      aria-current={current ? "page" : undefined}
+                      className={cn(
+                        "focus-visible:outline-clay flex min-h-11 items-center rounded-full border px-4 text-[15px] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2",
+                        current
+                          ? "bg-ink text-cream border-ink"
+                          : "border-ink/15 bg-paper hover:border-ink/40",
+                      )}
                     >
-                      {name}
+                      {item.label}
                     </Link>
                   </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Grid */}
-      <section className="px-6 pt-8 pb-24 lg:px-12">
-        <div className="container mx-auto">
-          {projects.length === 0 ? (
-            <div className="py-16 text-center">
-              <p className="text-muted-foreground text-lg">
-                No projects found.
-              </p>
-              {hasFilter ? (
-                <Button variant="outline" className="mt-4" asChild>
-                  <Link href="/projects">Clear filters</Link>
-                </Button>
-              ) : null}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-16 md:grid-cols-2 lg:gap-24">
-              {projects.map((project) => {
-                // URL dari data API bisa berisi skema berbahaya (data lama);
-                // yang tidak aman diperlakukan seperti kosong.
-                const repoUrl = safeHttpUrl(project.repoUrl);
-                const demoUrl = safeHttpUrl(project.demoUrl);
-
-                return (
-                  <div
-                    key={project.id}
-                    className="reveal-on-scroll group flex flex-col gap-6"
-                  >
-                    <Link
-                      href={`/projects/${project.slug}`}
-                      className="bg-muted/20 relative block aspect-4/3 overflow-hidden"
-                    >
-                      <ProjectImage
-                        src={project.coverImageUrl}
-                        alt={project.title}
-                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                        className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-105 motion-reduce:transition-none"
-                      />
-                      <ProjectCardOverlay />
-                    </Link>
-
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <Link
-                            href={`/projects/${project.slug}`}
-                            className="transition-opacity group-hover:opacity-80"
-                          >
-                            <h3 className="text-2xl font-medium tracking-tight">
-                              {project.title}
-                            </h3>
-                          </Link>
-
-                          {project.tags.length > 0 ? (
-                            <p className="text-muted-foreground mt-1 text-sm">
-                              {project.tags.map((t) => t.name).join(" • ")}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        {/* Tautan cepat. `focus-within` pada kartu ikut
-                          memunculkannya, supaya pengguna keyboard tidak
-                          menemukan tautan yang tak terlihat. */}
-                        <div className="flex gap-4 opacity-0 transition-opacity duration-300 group-focus-within:opacity-100 group-hover:opacity-100">
-                          {repoUrl ? (
-                            <a
-                              href={repoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-muted-foreground hover:text-foreground flex h-11 w-11 items-center justify-center"
-                              aria-label={`Kode sumber ${project.title}`}
-                            >
-                              <GithubIcon
-                                className="h-5 w-5"
-                                aria-hidden="true"
-                              />
-                            </a>
-                          ) : null}
-                          {demoUrl ? (
-                            <a
-                              href={demoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-muted-foreground hover:text-foreground flex h-11 w-11 items-center justify-center"
-                              aria-label={`Demo ${project.title}`}
-                            >
-                              <ExternalLink
-                                className="h-5 w-5"
-                                aria-hidden="true"
-                              />
-                            </a>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <p className="text-muted-foreground line-clamp-2 max-w-md text-base opacity-80">
-                        {project.shortDesc}
-                      </p>
-                    </div>
-                  </div>
                 );
               })}
-            </div>
-          )}
+            </ul>
+          </nav>
+        ) : null}
+      </section>
 
-          {/* Paginasi: tautan biasa, jadi bisa dibuka di tab baru, di-crawl,
-              dan tetap jalan tanpa JavaScript. */}
-          {totalPages > 1 ? (
-            <nav aria-label="Paginasi proyek" className="mt-16">
-              <ul className="flex flex-wrap items-center justify-center gap-2">
-                <li>
-                  {page > 1 ? (
-                    <Link
-                      href={projectsHref({ q, tag, page: page - 1 })}
-                      rel="prev"
-                      className="flex min-h-11 items-center px-4 text-sm tracking-wide hover:opacity-70"
-                    >
-                      Previous
-                    </Link>
-                  ) : (
-                    <span className="flex min-h-11 items-center px-4 text-sm tracking-wide opacity-40">
-                      Previous
-                    </span>
-                  )}
-                </li>
+      <section
+        aria-label="Projects"
+        className="bg-cream text-ink mx-auto w-full max-w-[1400px] px-5 pt-14 pb-32 sm:px-8 md:pt-20 md:pb-48 lg:px-14"
+      >
+        {projects.length === 0 ? (
+          <div className="bg-paper border-ink/[0.06] rounded-[2rem] border px-6 py-20 text-center">
+            <p className="text-3xl font-semibold tracking-[-0.03em]">
+              No projects found.
+            </p>
+            {hasFilter ? (
+              <Link
+                href="/projects"
+                className="bg-ink text-cream hover:bg-rust focus-visible:outline-clay mt-8 inline-flex min-h-12 items-center rounded-full px-6 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                Clear filters
+              </Link>
+            ) : null}
+          </div>
+        ) : (
+          // Grid tanpa celah: lihat wideCards (src/lib/gridSpans.ts).
+          <ul className="grid grid-flow-dense grid-cols-1 gap-x-6 gap-y-16 md:grid-cols-2 md:gap-y-20">
+            {projects.map((project, i) => (
+              <li key={project.id} className={cn(wide[i] && "md:col-span-2")}>
+                <ProjectCard
+                  project={project}
+                  wide={wide[i]}
+                  priority={i === 0}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (n) => (
-                    <li key={n}>
-                      <Link
-                        href={projectsHref({ q, tag, page: n })}
-                        aria-current={n === page ? "page" : undefined}
-                        aria-label={`Halaman ${n}`}
-                        className={`flex h-11 w-11 items-center justify-center text-sm tabular-nums ${
-                          n === page
-                            ? "border-foreground border-b font-medium"
-                            : "opacity-60 hover:opacity-100"
-                        }`}
-                      >
-                        {n}
-                      </Link>
-                    </li>
-                  ),
+        {/* Paginasi: tautan biasa, jadi bisa dibuka di tab baru, di-crawl,
+            dan tetap jalan tanpa JavaScript. */}
+        {totalPages > 1 ? (
+          <nav aria-label="Project pages" className="mt-20">
+            <ul className="flex flex-wrap items-center justify-center gap-2">
+              <li>
+                {page > 1 ? (
+                  <Link
+                    href={projectsHref({ q, tag, page: page - 1 })}
+                    rel="prev"
+                    className={pagerClass}
+                  >
+                    Previous
+                  </Link>
+                ) : (
+                  <span className={cn(pagerClass, "opacity-40")}>Previous</span>
                 )}
-
-                <li>
-                  {page < totalPages ? (
-                    <Link
-                      href={projectsHref({ q, tag, page: page + 1 })}
-                      rel="next"
-                      className="flex min-h-11 items-center px-4 text-sm tracking-wide hover:opacity-70"
-                    >
-                      Next
-                    </Link>
-                  ) : (
-                    <span className="flex min-h-11 items-center px-4 text-sm tracking-wide opacity-40">
-                      Next
-                    </span>
-                  )}
+              </li>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                <li key={n}>
+                  <Link
+                    href={projectsHref({ q, tag, page: n })}
+                    aria-current={n === page ? "page" : undefined}
+                    aria-label={`Page ${n}`}
+                    className={cn(
+                      pagerClass,
+                      "w-11 px-0 tabular-nums",
+                      n === page && "bg-ink text-cream border-ink",
+                    )}
+                  >
+                    {n}
+                  </Link>
                 </li>
-              </ul>
-            </nav>
-          ) : null}
-        </div>
+              ))}
+              <li>
+                {page < totalPages ? (
+                  <Link
+                    href={projectsHref({ q, tag, page: page + 1 })}
+                    rel="next"
+                    className={pagerClass}
+                  >
+                    Next
+                  </Link>
+                ) : (
+                  <span className={cn(pagerClass, "opacity-40")}>Next</span>
+                )}
+              </li>
+            </ul>
+          </nav>
+        ) : null}
       </section>
 
-      {/* CTA */}
-      <section className="border-border/40 border-t px-6 py-24 lg:px-12">
-        <div className="reveal-on-scroll container mx-auto max-w-3xl text-center">
-          <h3 className="mb-6 text-4xl font-medium tracking-tight">
-            Interested in working together?
-          </h3>
-          <p className="text-muted-foreground mb-10 text-xl">
-            I&apos;m always open to discussing new projects and opportunities.
-          </p>
-          <Button
-            size="lg"
-            className="bg-foreground text-background hover:bg-foreground/90 rounded-none px-8 py-6 text-base tracking-wide"
-            asChild
-          >
-            <Link href="/#contact">Get in Touch</Link>
-          </Button>
-        </div>
-      </section>
-    </div>
+      <CtaBand
+        title="Interested in working together?"
+        body="I'm always open to discussing new projects and opportunities."
+        href="/#contact"
+        label="Get in touch"
+      />
+    </SiteShell>
   );
 }
+
+const pagerClass =
+  "border-ink/15 focus-visible:outline-clay flex h-11 items-center justify-center rounded-full border px-5 text-[15px] transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2";
+
+/** Kartu proyek di indeks. Tautan utama = judul, bidang kliknya seluas kartu. */
+function ProjectCard({
+  project,
+  wide,
+  priority,
+}: {
+  project: Project;
+  wide: boolean;
+  priority: boolean;
+}) {
+  // URL dari data API bisa berisi skema berbahaya (data lama); yang tidak
+  // aman diperlakukan seperti kosong.
+  const repoUrl = safeHttpUrl(project.repoUrl);
+  const demoUrl = safeHttpUrl(project.demoUrl);
+  const tags = project.tags.map((t) => t.name);
+
+  return (
+    <article className="group relative">
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-[1.75rem]",
+          wide ? "aspect-[16/10] md:aspect-[21/9]" : "aspect-[16/10]",
+        )}
+      >
+        <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 motion-reduce:transition-none">
+          <ProjectCover
+            alt=""
+            title={project.title}
+            slug={project.slug}
+            category={project.category}
+            tags={tags}
+            src={project.coverImageUrl}
+            sizes={
+              wide
+                ? "(min-width: 1400px) 1300px, 100vw"
+                : "(min-width: 768px) 50vw, 100vw"
+            }
+            priority={priority}
+          />
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-start justify-between gap-6">
+        <div className="min-w-0">
+          <p className="text-clay font-mono text-[11px] tracking-[0.18em] uppercase">
+            {[project.category, project.timeline].filter(Boolean).join(" · ")}
+          </p>
+          <h2 className="mt-3 text-2xl leading-tight font-semibold tracking-[-0.03em] text-balance md:text-3xl">
+            <Link
+              href={`/projects/${project.slug}`}
+              className="focus-visible:after:outline-clay after:absolute after:inset-0 after:rounded-[2rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-8"
+            >
+              {project.title}
+            </Link>
+          </h2>
+          <p className="text-stone mt-3 line-clamp-2 max-w-2xl text-base leading-relaxed md:text-lg">
+            {project.shortDesc}
+          </p>
+          {tags.length > 0 ? (
+            <p className="text-ink/70 mt-4 text-sm">{tags.join(" · ")}</p>
+          ) : null}
+        </div>
+
+        {/* Tautan cepat di atas bidang klik kartu (z-10). */}
+        <div className="relative z-10 flex shrink-0 gap-1">
+          {repoUrl ? (
+            <a
+              href={repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Source code for ${project.title}`}
+              className={quickLinkClass}
+            >
+              <GithubIcon className="size-4" aria-hidden="true" />
+            </a>
+          ) : null}
+          {demoUrl ? (
+            <a
+              href={demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Live demo of ${project.title}`}
+              className={quickLinkClass}
+            >
+              <ExternalLink className="size-4" aria-hidden="true" />
+            </a>
+          ) : null}
+          {!repoUrl && !demoUrl ? (
+            <span
+              aria-hidden="true"
+              className="border-ink/15 group-hover:bg-ember group-hover:border-ember flex size-11 items-center justify-center rounded-full border transition-colors duration-300"
+            >
+              <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45 motion-reduce:transition-none" />
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+const quickLinkClass =
+  "border-ink/15 hover:bg-ink hover:text-cream focus-visible:outline-clay flex size-11 items-center justify-center rounded-full border transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2";

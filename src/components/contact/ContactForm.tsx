@@ -59,7 +59,8 @@ export const EMPTY_CONTACT_DRAFT: ContactDraft = {
 
 interface ContactFormProps {
   /**
-   * - `section`: tampilan di beranda (berbingkai, dengan judul "Send a Dispatch").
+   * - `section`: tampilan di beranda (di atas kartu terang situs publik,
+   *   dengan judul "Send a message").
    * - `panel`: di dalam panel sempit (tanpa bingkai & judul, satu kolom) —
    *   induknya sudah menyediakan judul.
    */
@@ -75,8 +76,21 @@ interface ContactFormProps {
   onDraftChange?: (draft: ContactDraft) => void;
 }
 
-const fieldClass =
+// Panel /playground: garis bawah saja, di atas latar gelap. JANGAN diubah
+// bersama tampilan beranda — /playground di luar cakupan perombakan.
+const panelFieldClass =
   "border-b-border h-12 rounded-none border-x-0 border-t-0 bg-transparent px-0 focus-visible:border-b-2 focus-visible:border-b-white";
+const panelTextareaClass =
+  "border-b-border resize-none rounded-none border-x-0 border-t-0 bg-transparent px-0 pt-4 focus-visible:border-b-2 focus-visible:border-b-white";
+const panelLabelClass = "eyebrow";
+
+// Beranda (kartu kertas `.site`): kotak isian membulat, cincin fokus `clay`
+// (≥ 3:1 di atas kertas), label terbaca penuh.
+const sectionFieldClass =
+  "bg-cream border-ink/15 placeholder:text-stone/80 focus-visible:border-clay focus-visible:ring-clay h-13 rounded-2xl px-4 text-base focus-visible:ring-1 focus-visible:ring-offset-0 md:text-base";
+const sectionTextareaClass =
+  "bg-cream border-ink/15 placeholder:text-stone/80 focus-visible:border-clay focus-visible:ring-clay min-h-36 resize-y rounded-2xl px-4 py-3 text-base focus-visible:ring-1 focus-visible:ring-offset-0 md:text-base";
+const sectionLabelClass = "text-ink text-sm font-medium";
 
 /**
  * Form kontak. Dipakai di beranda (ContactSection) dan di panel kotak surat
@@ -93,6 +107,8 @@ export function ContactForm({
     initialDraft.message.length,
   );
   const panel = variant === "panel";
+  const fieldClass = panel ? panelFieldClass : sectionFieldClass;
+  const labelClass = panel ? panelLabelClass : sectionLabelClass;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -218,14 +234,12 @@ export function ContactForm({
           : undefined
       }
       className={
-        panel
-          ? "flex w-full flex-col gap-6"
-          : "border-thin flex w-full max-w-2xl flex-col gap-8 border p-8 md:p-12"
+        panel ? "flex w-full flex-col gap-6" : "flex w-full flex-col gap-6"
       }
     >
       {!panel && (
-        <h3 className="border-thin mb-2 border-b pb-4 text-2xl font-bold tracking-widest uppercase">
-          Send a Dispatch
+        <h3 className="mb-2 text-3xl font-semibold tracking-[-0.035em]">
+          Send a message
         </h3>
       )}
 
@@ -233,11 +247,11 @@ export function ContactForm({
         className={
           panel
             ? "grid grid-cols-1 gap-6"
-            : "grid grid-cols-1 gap-8 md:grid-cols-2"
+            : "grid grid-cols-1 gap-6 md:grid-cols-2"
         }
       >
         <div className="space-y-2">
-          <label htmlFor={`${idPrefix}-name`} className="eyebrow">
+          <label htmlFor={`${idPrefix}-name`} className={labelClass}>
             Name
           </label>
           <Input
@@ -252,7 +266,7 @@ export function ContactForm({
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor={`${idPrefix}-email`} className="eyebrow">
+          <label htmlFor={`${idPrefix}-email`} className={labelClass}>
             Email
           </label>
           <Input
@@ -269,7 +283,7 @@ export function ContactForm({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor={`${idPrefix}-subject`} className="eyebrow">
+        <label htmlFor={`${idPrefix}-subject`} className={labelClass}>
           Subject
         </label>
         <Input
@@ -285,7 +299,7 @@ export function ContactForm({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor={`${idPrefix}-message`} className="eyebrow">
+        <label htmlFor={`${idPrefix}-message`} className={labelClass}>
           Message
         </label>
         <Textarea
@@ -297,7 +311,7 @@ export function ContactForm({
           defaultValue={initialDraft.message}
           aria-describedby={countId}
           onChange={(e) => setMessageLength(e.target.value.length)}
-          className="border-b-border resize-none rounded-none border-x-0 border-t-0 bg-transparent px-0 pt-4 focus-visible:border-b-2 focus-visible:border-b-white"
+          className={panel ? panelTextareaClass : sectionTextareaClass}
           placeholder="Tell me about your idea..."
         />
         {/* Penghitung selalu tampil, kecil dan senada dengan label
@@ -309,8 +323,12 @@ export function ContactForm({
           className={cn(
             "text-right font-mono text-[11px] tracking-[0.2em] tabular-nums transition-colors",
             messageLength >= MESSAGE_WARN_AT
-              ? "text-amber-400"
-              : "text-zinc-400",
+              ? panel
+                ? "text-amber-400"
+                : "text-clay"
+              : panel
+                ? "text-zinc-400"
+                : "text-stone",
           )}
         >
           {messageLength} / {CONTACT_MAX_LENGTH.message}{" "}
@@ -318,12 +336,16 @@ export function ContactForm({
         </p>
       </div>
 
-      <div className={panel ? "" : "mt-4"}>
+      <div className={panel ? "" : "mt-2"}>
         <Button
           type="submit"
           size="lg"
           disabled={isSubmitting}
-          className="bg-foreground text-background hover:text-foreground border-thin w-full border px-12 transition-colors duration-300 hover:bg-transparent md:w-auto"
+          className={
+            panel
+              ? "bg-foreground text-background hover:text-foreground border-thin w-full border px-12 transition-colors duration-300 hover:bg-transparent md:w-auto"
+              : "bg-ink text-cream hover:bg-rust hover:text-cream focus-visible:ring-clay h-13 w-full rounded-full px-8 text-base tracking-normal normal-case transition-colors duration-300 md:w-auto"
+          }
         >
           {isSubmitting ? (
             <span className="animate-pulse">TRANSMITTING...</span>

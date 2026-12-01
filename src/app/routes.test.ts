@@ -4,22 +4,21 @@ import { describe, expect, it } from "vitest";
 
 import nextConfig from "../../next.config";
 
-/**
- * Bentuk rute setelah beranda ditukar ke tur ruang server. Halaman-halaman ini
- * komponen server async (mengambil data, memuat next/font lewat layout) dan
- * tidak bisa dirender di jsdom, jadi yang dijaga adalah sumbernya.
- */
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
+/**
+ * Bentuk rute setelah beranda tur 3D diganti beranda tanpa 3D. Halaman-halaman
+ * ini komponen server async (mengambil data, memuat next/font lewat layout)
+ * dan tidak bisa dirender di jsdom, jadi yang dijaga adalah sumbernya.
+ */
 describe("rute beranda", () => {
-  it("`/` adalah tur ruang server, dengan intro pembuka, dan boleh diindeks", () => {
+  it("`/` memakai kerangka situs dan boleh diindeks", () => {
     const home = read("src/app/page.tsx");
-    expect(home).toContain("<TourShell");
-    expect(home).toContain("<IntroOverlay />");
+    expect(home).toContain("<SiteShell>");
+    expect(home).toContain("<HomeHero />");
     // Hanya canonical yang disetel di sini; judul, Open Graph, dan robots
-    // diwarisi dari root layout (dulu, sebagai pratinjau /tour, halaman ini
-    // ber-noindex). Menambah `openGraph`/`robots` di sini akan MENGGANTI
-    // milik root layout seluruhnya.
+    // diwarisi dari root layout. Menambah `openGraph`/`robots` di sini akan
+    // MENGGANTI milik root layout seluruhnya.
     const metadata = home.match(
       /export const metadata: Metadata = \{([\s\S]*?)\n\};/,
     )?.[1];
@@ -29,7 +28,26 @@ describe("rute beranda", () => {
     expect(home).not.toMatch(/noindex|index:\s*false/);
   });
 
-  it("`/tour` (alamat pratinjau) dialihkan ke `/`, sementara, dan halamannya sudah tidak ada", async () => {
+  it("halaman publik yang dirombak tidak memuat three.js (hanya /playground)", () => {
+    const berkas = [
+      "src/app/page.tsx",
+      "src/app/projects/page.tsx",
+      "src/app/projects/[slug]/page.tsx",
+      "src/app/not-found.tsx",
+      "src/app/error.tsx",
+      ...readdirSync(join(process.cwd(), "src/components/site")).map(
+        (f) => `src/components/site/${f}`,
+      ),
+    ];
+    for (const path of berkas) {
+      expect(read(path), path).not.toMatch(
+        /from "(three|@react-three\/[^"]+)"|components\/(playground|tour)\//,
+      );
+    }
+    expect(existsSync(join(process.cwd(), "src/components/tour"))).toBe(false);
+  });
+
+  it("`/tour` (alamat pratinjau lama) dialihkan ke `/`, sementara, dan halamannya sudah tidak ada", async () => {
     expect(existsSync(join(process.cwd(), "src/app/tour"))).toBe(false);
     const redirects = await nextConfig.redirects?.();
     expect(redirects).toEqual([
@@ -37,36 +55,30 @@ describe("rute beranda", () => {
     ]);
   });
 
-  it("beranda lama di `/classic`: noindex, canonical ke diri sendiri, di luar sitemap", () => {
-    const classic = read("src/app/classic/page.tsx");
-    expect(classic).toContain("<HeroSection />");
-    expect(classic).toMatch(
-      /robots:\s*\{\s*index:\s*false,\s*follow:\s*true\s*\}/,
-    );
-    expect(classic).toMatch(/canonical:\s*"\/classic"/);
+  it("beranda lama `/classic` sudah dihapus dan tidak disebut sitemap", () => {
+    expect(existsSync(join(process.cwd(), "src/app/classic"))).toBe(false);
     const sitemap = read("src/app/sitemap.ts");
     expect(sitemap).not.toMatch(/classic|\/tour/);
+    // Tiga route statis publik tetap terdaftar.
+    for (const route of ["/`", "/projects`", "/playground`"]) {
+      expect(sitemap).toContain("${siteUrl}" + route);
+    }
   });
 
-  it("penanda intro dan pilihan tampilan dipasang skrip inline di <head>, bukan next/script", () => {
-    // <Script beforeInteractive> baru berjalan setelah paint pertama: tata
-    // letak melompat (CLS 0,146 terukur) dan intro berkedip di kunjungan kedua.
+  it("tema area kerja dipasang skrip inline di <head>, bukan next/script — satu-satunya skrip di sana", () => {
+    // <Script beforeInteractive> baru berjalan setelah paint pertama: pengguna
+    // tema terang melihat halaman gelap sekejap di setiap pemuatan /admin.
     const layout = read("src/app/layout.tsx");
     const head = layout.slice(
       layout.indexOf("<head>"),
       layout.indexOf("</head>"),
     );
     expect(head).toContain(
-      "<script dangerouslySetInnerHTML={{ __html: TOUR_MODE_SCRIPT }} />",
-    );
-    expect(head).toContain(
-      "<script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_SCRIPT }} />",
-    );
-    // Tema area kerja: tanpa ini pengguna tema terang melihat halaman gelap
-    // sekejap di setiap pemuatan /admin dan /auth.
-    expect(head).toContain(
       "<script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />",
     );
+    // Skrip mode tur dan intro pembuka ikut hilang bersama berandanya.
+    expect(head.match(/<script /g)).toHaveLength(1);
+    expect(layout).not.toMatch(/TOUR_MODE_SCRIPT|INTRO_SESSION_SCRIPT/);
     expect(layout).not.toMatch(/from "next\/script"/);
     // Sebagai JSX (komentar boleh menyebut namanya).
     expect(layout).not.toMatch(/<Script\s+(id|strategy)=/);
@@ -101,8 +113,9 @@ describe("canonical", () => {
 
   it("tiap halaman publik menyetel canonical-nya sendiri, di halaman itu atau di layout sefoldernya", () => {
     const publicPages = pages().filter((path) => !isPrivate(path));
-    // Penjaga terhadap daftar kosong (mis. struktur folder berubah).
-    expect(publicPages.length).toBeGreaterThanOrEqual(5);
+    // Penjaga terhadap daftar kosong (mis. struktur folder berubah):
+    // /, /projects, /projects/[slug], /playground.
+    expect(publicPages.length).toBeGreaterThanOrEqual(4);
     const missing = publicPages.filter((path) => {
       const layoutPath = path.replace(/page\.tsx$/, "layout.tsx");
       const own = read(path);

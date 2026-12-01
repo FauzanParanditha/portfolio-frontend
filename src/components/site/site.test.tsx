@@ -1,0 +1,176 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import { ExperienceSection } from "@/components/ExperienceSection";
+import { monogram, ProjectCover } from "@/components/site/ProjectCover";
+import { SiteNav } from "@/components/site/SiteNav";
+import { StackAccordion } from "@/components/site/StackAccordion";
+import { StackMarquee } from "@/components/site/StackMarquee";
+import type { Experience } from "@/types/experience";
+
+const pathname = vi.hoisted(() => ({ value: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
+
+// next/image butuh konfigurasi runtime Next; <img> biasa cukup untuk
+// memeriksa apa yang dirender.
+vi.mock("next/image", () => ({
+  default: ({
+    src,
+    alt,
+  }: Pick<ComponentProps<"img">, "alt"> & { src: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} />
+  ),
+}));
+
+describe("ProjectCover", () => {
+  const base = {
+    title: "Payhub — Payment Aggregator",
+    slug: "payhub",
+    category: "API",
+    tags: ["TypeScript", "Express"],
+    sizes: "100vw",
+  };
+
+  it("monogram diambil dari dua kata pertama yang berhuruf", () => {
+    expect(monogram("Payhub — Payment Aggregator")).toBe("PP");
+    expect(monogram(".id Registry Meeting 2026")).toBe("IR");
+    expect(monogram("PANDI SSO (OpenID Connect)")).toBe("PS");
+    expect(monogram("Bot")).toBe("B");
+  });
+
+  it("tanpa cover: sampul digambar dari data proyek, tanpa foto stok", () => {
+    const { container } = render(<ProjectCover {...base} src="" />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("PP")).toBeInTheDocument();
+    expect(screen.getByText("API")).toBeInTheDocument();
+    expect(screen.getByText("Express")).toBeInTheDocument();
+  });
+
+  it("cover berskema berbahaya diperlakukan seperti kosong", () => {
+    const { container } = render(
+      <ProjectCover {...base} src="javascript:alert(1)" />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("cover yang aman tampil di atas sampul cadangan (yang tetap ada bila gambarnya gagal)", () => {
+    const { container } = render(
+      <ProjectCover {...base} src="https://images.unsplash.com/x" alt="" />,
+    );
+    const img = container.querySelector("img");
+    expect(img).toHaveAttribute("src", "https://images.unsplash.com/x");
+    expect(img).toHaveAttribute("alt", "");
+    expect(screen.getByText("PP")).toBeInTheDocument();
+  });
+});
+
+describe("ExperienceSection", () => {
+  it("tanpa entri: tidak merender apa pun (bukan judul di atas ruang kosong)", () => {
+    const { container } = render(<ExperienceSection experiences={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("dengan entri: judul, perusahaan, dan periode tampil", () => {
+    const exp: Experience = {
+      id: "e1",
+      title: "Fullstack Developer",
+      company: "Contoh",
+      location: "Jakarta",
+      startDate: "2023",
+      isCurrent: true,
+      description: "Membangun API.",
+      sortOrder: 1,
+    };
+    render(<ExperienceSection experiences={[exp]} />);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Experience" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("at Contoh")).toBeInTheDocument();
+    expect(screen.getByText("2023 — Present")).toBeInTheDocument();
+  });
+});
+
+describe("StackAccordion", () => {
+  const groups = [
+    { type: "language", names: ["Go", "TypeScript"] },
+    { type: "database", names: ["PostgreSQL"] },
+  ];
+
+  it("satu irisan terbuka pada satu waktu; tombol menyatakan keadaannya", async () => {
+    const user = userEvent.setup();
+    render(<StackAccordion groups={groups} />);
+
+    const [first, second] = screen.getAllByRole("button");
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(second).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Go")).toBeVisible();
+    expect(screen.getByText("PostgreSQL")).not.toBeVisible();
+
+    await user.click(second);
+    expect(second).toHaveAttribute("aria-expanded", "true");
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("PostgreSQL")).toBeVisible();
+    expect(screen.getByText("Go")).not.toBeVisible();
+
+    // Panel yang dikendalikan memang ada (aria-controls tidak menggantung).
+    expect(
+      document.getElementById(second.getAttribute("aria-controls")!),
+    ).not.toBeNull();
+  });
+
+  it("tanpa tag: bagian ini tidak dirender", () => {
+    const { container } = render(<StackAccordion groups={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("StackMarquee", () => {
+  it("salinan kedua (untuk putaran mulus) disembunyikan dari pembaca layar", () => {
+    const { container } = render(<StackMarquee names={["Go", "Redis"]} />);
+    const lists = container.querySelectorAll("ul");
+    expect(lists).toHaveLength(2);
+    expect(lists[0]).not.toHaveAttribute("aria-hidden");
+    expect(lists[1]).toHaveAttribute("aria-hidden", "true");
+    expect(within(lists[0] as HTMLElement).getByText("Go")).toBeInTheDocument();
+  });
+
+  it("tanpa nama: tidak dirender", () => {
+    const { container } = render(<StackMarquee names={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("SiteNav", () => {
+  it("menu ponsel: tombol membuka/menutup panel, Escape menutupnya", async () => {
+    const user = userEvent.setup();
+    render(<SiteNav />);
+
+    const toggle = screen.getByRole("button", { name: "Open menu" });
+    const panel = document.getElementById("menu-situs")!;
+    expect(toggle).toHaveAttribute("aria-controls", "menu-situs");
+    expect(panel).not.toBeVisible();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(panel).toBeVisible();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("tautan Projects bertanda halaman aktif di /projects dan halaman detailnya", () => {
+    pathname.value = "/projects/payhub";
+    render(<SiteNav />);
+    const current = screen
+      .getAllByRole("link", { name: "Projects" })
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    expect(current.length).toBeGreaterThan(0);
+    pathname.value = "/";
+  });
+});

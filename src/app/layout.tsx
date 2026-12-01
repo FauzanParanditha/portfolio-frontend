@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import { getSiteUrl } from "@/lib/siteUrl";
-import { INTRO_SESSION_SCRIPT } from "@/lib/intro";
 import { THEME_SCRIPT } from "@/lib/theme";
-import { TOUR_MODE_SCRIPT } from "@/lib/tour/mode";
 import "./globals.css";
 import Providers from "./Providers";
 
@@ -14,6 +12,13 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Huruf tampilan halaman publik (kelas `.site`, lihat globals.css). Satu
+// berkas variabel; area kerja tetap memakai Geist.
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
 });
 
@@ -99,39 +104,26 @@ export default function RootLayout({
 }>) {
   return (
     // suppressHydrationWarning HANYA untuk atribut <html> itu sendiri, bukan
-    // isinya. Dibutuhkan karena skrip inline di <head> menyetel atribut
-    // pada <html> sebelum React hidrasi — `data-tour-mode`,
-    // `data-intro="seen"`, dan `data-theme` — sehingga atribut di klien memang sengaja berbeda
-    // dari yang dirender server. Ini pola yang sama dipakai skrip anti-kedip
-    // tema. Cakupannya satu tingkat, jadi ketidakcocokan sungguhan di dalam
-    // pohon tetap dilaporkan.
+    // isinya. Skrip inline di <head> menyetel `data-theme` pada <html>
+    // sebelum React hidrasi, sehingga atribut di klien memang sengaja berbeda
+    // dari yang dirender server. Cakupannya satu tingkat, jadi ketidakcocokan
+    // sungguhan di dalam pohon tetap dilaporkan.
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* Tiga atribut dipasang pada <html> SEBELUM paint:
-            - `data-tour-mode`: pilihan tampilan beranda (3D / ringkas), supaya
-              halaman tidak tampil di tata letak bawaan lalu melompat;
-            - `data-intro="seen"`: intro pembuka sudah tampil di sesi ini,
-              supaya kunjungan berikutnya langsung melihat isi;
-            - `data-theme`: tema terang/gelap area kerja (/admin, /auth),
-              supaya pengguna tema terang tidak melihat halaman gelap dulu.
-              Hanya dipasang di jalur itu — halaman publik tetap gelap.
+        {/* `data-theme`: tema terang/gelap area kerja (/admin, /auth),
+            dipasang SEBELUM paint supaya pengguna tema terang tidak melihat
+            halaman gelap dulu. Hanya dipasang di jalur itu.
 
             Sengaja <script> inline biasa, bukan <Script beforeInteractive>:
             di App Router yang terakhir hanya mengantre ke `self.__next_s` dan
-            baru dijalankan saat runtime Next menyala — SETELAH paint pertama
-            (terukur: CLS 0,146 di desktop dengan pilihan "simple"; untuk intro
-            berarti layar pembuka sempat berkedip di kunjungan kedua). Skrip
-            inline di <head> dijalankan parser sebelum <body> digambar.
-            Beberapa byte, sinkron. Atributnya terpasang di semua halaman,
-            tetapi CSS yang membacanya berlingkup `.tour` dan `.intro-overlay`.
+            baru dijalankan saat runtime Next menyala — SETELAH paint pertama.
+            Skrip inline di <head> dijalankan parser sebelum <body> digambar.
             Root layout tidak dirender ulang di klien, jadi skrip ini tidak
             pernah disisipkan React (yang tidak akan mengeksekusinya). */}
-        <script dangerouslySetInnerHTML={{ __html: TOUR_MODE_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} antialiased`}
       >
         <Providers>{children}</Providers>
       </body>

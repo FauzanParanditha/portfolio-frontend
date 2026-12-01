@@ -384,109 +384,6 @@
 }
 
 /* ==========================================================================
-   Intro pembuka (lihat src/components/IntroOverlay.tsx)
-
-   Seluruhnya CSS: tidak ada timer JavaScript, sehingga intro tetap menyingkir
-   meski JS gagal dimuat. `pointer-events: none` membuat isi di bawahnya bisa
-   langsung digulir dan diklik — intro tidak pernah menahan siapa pun.
-   ========================================================================== */
-@layer components {
-  .intro-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 1.5rem;
-    background: #000;
-    color: #fff;
-    pointer-events: none;
-    animation: intro-dismiss 1600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  @media (min-width: 768px) {
-    .intro-overlay {
-      padding: 2.5rem;
-    }
-  }
-
-  /* Sudah pernah tampil di sesi ini → langsung lewati. */
-  html[data-intro="seen"] .intro-overlay {
-    display: none;
-  }
-
-  .intro-overlay__dot {
-    align-self: flex-end;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 9999px;
-    background: #d4d4d8;
-  }
-
-  .intro-overlay__center {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  .intro-overlay__word {
-    display: flex;
-    letter-spacing: -0.05em;
-  }
-
-  .intro-overlay__letter {
-    font-size: clamp(2.5rem, 13vw, 205px);
-    line-height: 1;
-    font-weight: 700;
-    color: #333;
-    animation: intro-letter 200ms ease-out forwards;
-  }
-
-  .intro-overlay__foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: #a1a1aa;
-  }
-
-  /* Hormati preferensi pengguna: intro dilewati sepenuhnya. */
-  @media (prefers-reduced-motion: reduce) {
-    .intro-overlay {
-      display: none;
-    }
-  }
-}
-
-@keyframes intro-dismiss {
-  0%,
-  62% {
-    opacity: 1;
-    visibility: visible;
-  }
-  99% {
-    opacity: 0;
-    visibility: visible;
-  }
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-@keyframes intro-letter {
-  to {
-    color: #fff;
-  }
-}
-
-/* ==========================================================================
    Entrance hero — sengaja CSS, bukan framer-motion.
 
    Animasi CSS mulai begitu markup di-parse, tanpa menunggu hidrasi React.
@@ -597,147 +494,222 @@
 }
 
 /* ==========================================================================
-   Tur ruang server (beranda, /) — tata letak perhentian.
+   Situs publik (/, /projects, /projects/[slug], 404) — arah "ember".
 
-   Dua tata letak untuk markup yang sama:
-   - ringkas : kartu bertumpuk di tengah, seperti halaman biasa;
-   - 3D      : tiap perhentian setinggi layar, kartu di kiri, ruang server
-               (kanvas `position: fixed`) terlihat di sisanya.
+   Tinta cokelat-hitam, krem hangat, dan satu aksen oranye bara. Semua halaman
+   publik dibungkus `.site` (lihat src/components/site/SiteShell.tsx), yang
+   menimpa token tema HANYA untuk isinya: komponen bersama (Button, Input,
+   galat) ikut berwarna situs tanpa disentuh, sedangkan `:root` — bawaan area
+   kerja dan /playground — tidak berubah sama sekali. Portal (toast, dialog)
+   dirender di luar `.site`, jadi tetap memakai token gelap bawaan.
 
-   Bawaannya ditentukan CSS — bukan JavaScript — supaya HTML dari server sudah
-   berada di tata letak yang benar dan tidak melompat saat React terhidrasi:
-   3D di layar lebar DAN cukup tinggi tanpa permintaan pengurangan gerak
-   (laptop, desktop, tablet lanskap); ringkas selain itu (ponsel — juga saat
-   lanskap — dan tablet potret, tempat kartu menutupi ruangan).
-
-   Dua hal menimpanya:
-   - pilihan pengunjung, `data-tour-mode` pada <html>: dipasang sebelum paint
-     oleh skrip di root layout, lalu dijaga `src/lib/tour/mode.ts`;
-   - `data-mode="simple"` pada `.tour`: dipasang React bila WebGL tidak
-     tersedia atau scene gagal dimuat. Ini menang atas pilihan pengunjung.
-   Tanpa JavaScript, blok <noscript> di halaman memaksa tata letak ringkas.
-
-   Kueri media di bawah HARUS sama dengan `AUTO_3D_QUERY` di TourShell.tsx.
+   Pasangan teks/latar blok ini dijaga theme-tokens.test.ts (≥ 4,5:1).
    ========================================================================== */
-html:has(.tour) {
-  /* Bilah atas `position: fixed`: tanpa ini jangkar dan kontrol yang difokus
-     lewat keyboard mendarat di baliknya. */
-  scroll-padding-top: 4.5rem;
-}
-.tour-stop {
-  position: relative;
-  z-index: 10;
-  padding: 1.75rem 1rem;
-  /* Sudah ditangani scroll-padding di atas; aturan global section[id]
-     akan menggandakannya. */
-  scroll-margin-top: 0;
-}
-.tour-stop:first-of-type {
-  padding-top: 6.5rem;
-}
-.tour-panel {
-  width: min(100%, 42rem);
-  margin-inline: auto;
-}
-.tour-rail,
-.tour-only-3d {
-  display: none;
-}
-/* Menu perhentian (tombol + panel di bilah atas): kebalikan dari rel. Tampil
-   di mana rel tidak tampil — ponsel dan tata letak ringkas — karena di sana
-   tidak ada cara lain untuk melompat antar-bagian. */
-.tour-menu {
-  display: flex;
-}
-/* Permukaan kartu, bilah atas, dan rel: hampir pekat, TANPA blur latar.
-   `backdrop-filter` di atas kanvas yang terus bergerak harus dihitung ulang
-   tiap frame. Di ponsel kelas menengah (Adreno 710) itu terukur sebagai frame
-   100–240 ms tiap kali kartu tinggi memenuhi layar; tanpa blur ponsel yang
-   sama berjalan 60 fps tanpa satu pun frame panjang. Di tata letak ringkas
-   tidak ada apa-apa di belakang kartu, jadi blur di sana hanya biaya. */
-.tour-glass {
-  background-color: color-mix(in oklab, var(--color-zinc-950) 95%, transparent);
-}
-/* Bilah atas: pekat penuh. Isi kartu lewat tepat di bawahnya saat digulir, dan
-   tanpa blur tulisan itu tetap terbaca samar di balik bilah 95%. */
-.tour > header.tour-glass {
-  background-color: var(--color-zinc-950);
+@theme {
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #160c07;
+  --color-ink-2: #241209;
+  --color-rust: #7a2808;
+  --color-ember: #ff5a1f;
+  --color-ember-hot: #ff7d3a;
+  --color-peach: #ffc9a3;
+  --color-cream: #f7f2ea;
+  --color-sand: #efe6da;
+  --color-paper: #fffcf8;
+  /* Oranye untuk TEKS di atas krem (5,8:1); `ember` hanya untuk latar dan
+     teks di atas tinta. */
+  --color-clay: #a63a0a;
+  /* Teks sekunder: `stone` di atas krem (5,7:1), `dust` di atas tinta (6,8:1). */
+  --color-stone: #6b5d54;
+  --color-dust: #a8968a;
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Tata letak 3D. Ditulis dua kali (bawaan & pilihan pengunjung) karena CSS
-   tidak punya "atau" antara media query dan atribut. */
-@media (min-width: 64rem) and (min-height: 37.5rem) and (prefers-reduced-motion: no-preference) {
-  html:not([data-tour-mode]) .tour:not([data-mode="simple"]) .tour-stop {
+@layer base {
+  .site {
+    color-scheme: light;
+
+    --background: 36.9 44.8% 94.3%;
+    --foreground: 21.2 43.6% 7.6%;
+
+    --card: 34.3 100% 98.6%;
+    --card-foreground: 21.2 43.6% 7.6%;
+
+    --popover: 34.3 100% 98.6%;
+    --popover-foreground: 21.2 43.6% 7.6%;
+
+    --primary: 20 51.7% 5.7%;
+    --primary-foreground: 36.9 44.8% 94.3%;
+
+    --secondary: 34.3 39.6% 89.6%;
+    --secondary-foreground: 21.2 43.6% 7.6%;
+
+    --muted: 34.3 39.6% 89.6%;
+    --muted-foreground: 23.5 12% 37.5%;
+
+    --accent: 34.3 39.6% 89.6%;
+    --accent-foreground: 21.2 43.6% 7.6%;
+
+    --destructive: 4.2 76.5% 40%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 32.1 32.6% 83.1%;
+    --input: 24.4 10.8% 50.8%;
+    --ring: 18.5 88.6% 34.5%;
+
+    --toast-info: 199 89% 28%;
+    --toast-success: 142 72% 23%;
+    --toast-warning: 32 95% 27%;
+
+    --sidebar-background: 34.3 100% 98.6%;
+    --sidebar-foreground: 21.2 43.6% 7.6%;
+    --sidebar-primary: 20 51.7% 5.7%;
+    --sidebar-primary-foreground: 36.9 44.8% 94.3%;
+    --sidebar-accent: 34.3 39.6% 89.6%;
+    --sidebar-accent-foreground: 21.2 43.6% 7.6%;
+    --sidebar-border: 32.1 32.6% 83.1%;
+    --sidebar-ring: 18.5 88.6% 34.5%;
+
+    font-family: var(--font-display);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  /* Pita gelap di dalam situs (hero, kontak, footer): cincin fokus oranye
+     bara, karena `clay` terlalu redup di atas tinta. */
+  .site .band-ink {
+    --ring: 15.8 100% 56.1%;
+    background-color: var(--color-ink);
+    color: var(--color-cream);
+  }
+}
+
+@layer utilities {
+  /* Butiran halus di atas gradien: membuat permukaan gelap terasa seperti
+     kertas cetak, bukan warna rata. SVG turbulence buatan sendiri.
+     Elemennya harus berposisi (`relative`/`absolute`) — sengaja tidak
+     disetel di sini supaya tidak bersaing dengan utility posisi. */
+  .grain {
+    isolation: isolate;
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.16;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+
+  /* Gradien bara: tinta di atas, menyala oranye di bawah. Posisinya bergeser
+     pelan supaya cahaya terasa hidup; diam bila pengguna meminta gerak
+     dikurangi. */
+  .ember-glow {
+    background-color: var(--color-ink);
+    background-image:
+      radial-gradient(
+        60% 55% at 70% 115%,
+        color-mix(in oklab, var(--color-ember) 85%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 45% at 15% 105%,
+        color-mix(in oklab, var(--color-rust) 90%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(180deg, var(--color-ink) 35%, var(--color-ink-2) 100%);
+    background-size: 140% 140%;
+    background-position: 50% 100%;
+  }
+
+  /* Poster hero & pil di dalam judul: cairan bara yang mengalir pelan. */
+  .ember-fluid {
+    background-image:
+      radial-gradient(
+        80% 60% at 20% 15%,
+        var(--color-peach) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        70% 70% at 85% 80%,
+        var(--color-ember) 0%,
+        transparent 65%
+      ),
+      radial-gradient(
+        90% 90% at 10% 100%,
+        var(--color-rust) 0%,
+        transparent 70%
+      ),
+      linear-gradient(
+        160deg,
+        var(--color-ember-hot) 0%,
+        var(--color-ember) 45%,
+        var(--color-rust) 100%
+      );
+    background-size: 180% 180%;
+    background-position: 0% 0%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ember-glow {
+      animation: ember-drift 18s ease-in-out infinite alternate;
+    }
+    .ember-fluid {
+      animation: ember-flow 14s ease-in-out infinite alternate;
+    }
+  }
+
+  /* Pita berjalan: isi digandakan, lalu digeser setengah lebarnya. */
+  .marquee-track {
     display: flex;
-    min-height: 100svh;
-    align-items: center;
-    padding: 6rem 1rem 3.5rem;
+    width: max-content;
   }
-  html:not([data-tour-mode]) .tour:not([data-mode="simple"]) .tour-panel {
-    width: min(100%, 28rem);
-    margin-inline: clamp(0rem, 3vw, 2.5rem) auto;
+  @media (prefers-reduced-motion: no-preference) {
+    .marquee-track {
+      animation: marquee 48s linear infinite;
+    }
+    .marquee:hover .marquee-track,
+    .marquee:focus-within .marquee-track {
+      animation-play-state: paused;
+    }
   }
-  html:not([data-tour-mode]) .tour:not([data-mode="simple"]) .tour-rail {
-    display: flex;
-  }
-  html:not([data-tour-mode]) .tour:not([data-mode="simple"]) .tour-menu {
-    display: none;
-  }
-  html:not([data-tour-mode]) .tour:not([data-mode="simple"]) .tour-only-3d {
-    display: block;
-  }
-}
-/* Kaca buram hanya di tempat ia terlihat dan murah: tata letak 3D di perangkat
-   berpenunjuk halus (mouse, trackpad). Ponsel dan tablet tidak mendapatkannya,
-   juga bila pengunjungnya memilih 3D. */
-@media (min-width: 64rem) and (min-height: 37.5rem) and (prefers-reduced-motion: no-preference) and (pointer: fine) {
-  html:not([data-tour-mode]) .tour:not([data-mode="simple"]) .tour-glass {
-    background-color: color-mix(
-      in oklab,
-      var(--color-zinc-950) 85%,
-      transparent
-    );
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+  @media (prefers-reduced-motion: reduce) {
+    /* Tanpa gerak: salinan kedua disembunyikan, daftar pertama dibungkus
+       beberapa baris supaya semua nama tetap terbaca. */
+    .marquee-track {
+      width: auto;
+      flex-wrap: wrap;
+    }
+    .marquee-copy {
+      display: none;
+    }
   }
 }
-@media (pointer: fine) {
-  html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-glass {
-    background-color: color-mix(
-      in oklab,
-      var(--color-zinc-950) 85%,
-      transparent
-    );
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+
+@keyframes ember-drift {
+  from {
+    background-position: 30% 100%;
+  }
+  to {
+    background-position: 70% 90%;
   }
 }
-html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-stop {
-  display: flex;
-  min-height: 100svh;
-  /* Layar sempit: kartu di bawah, ruangan terlihat di atasnya. */
-  align-items: flex-end;
-  padding: 6rem 1rem 1.5rem;
-}
-html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-panel {
-  width: min(100%, 28rem);
-  margin-inline: 0 auto;
-}
-html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-only-3d {
-  display: block;
-}
-@media (min-width: 48rem) {
-  html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-stop {
-    align-items: center;
-    padding-bottom: 3.5rem;
+
+@keyframes ember-flow {
+  from {
+    background-position: 0% 0%;
   }
-  html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-panel {
-    margin-inline: clamp(0rem, 3vw, 2.5rem) auto;
+  to {
+    background-position: 100% 100%;
   }
-  html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-rail {
-    display: flex;
-  }
-  html[data-tour-mode="3d"] .tour:not([data-mode="simple"]) .tour-menu {
-    display: none;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
   }
 }

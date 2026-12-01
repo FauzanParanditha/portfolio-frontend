@@ -1,10 +1,11 @@
-import { IntroOverlay } from "@/components/IntroOverlay";
-import { TourShell } from "@/components/tour/TourShell";
-import {
-  MAX_STATIONS,
-  toPlaygroundExperience,
-  toPlaygroundProject,
-} from "@/lib/playground/layout";
+import { ContactSection } from "@/components/ContactSection";
+import { ExperienceSection } from "@/components/ExperienceSection";
+import { FocusBento } from "@/components/site/FocusBento";
+import { HomeHero } from "@/components/site/HomeHero";
+import { SiteShell } from "@/components/site/SiteShell";
+import { StackAccordion } from "@/components/site/StackAccordion";
+import { StackMarquee } from "@/components/site/StackMarquee";
+import { WorkShowcase } from "@/components/site/WorkShowcase";
 import {
   getExperiences,
   getFeaturedProjects,
@@ -15,16 +16,15 @@ import { groupSkills } from "@/lib/skills";
 import type { Metadata } from "next";
 
 /**
- * Beranda — tur ruang server. Komponen SERVER.
+ * Beranda — komponen SERVER, tanpa 3D.
  *
- * Seluruh isi portfolio (profil, keahlian, proyek, pengalaman, status API,
- * kontak) disajikan sebagai kartu HTML yang digulir, dengan ruang server 3D di
- * belakangnya. Semua data diambil di sini, jadi HTML pertama sudah lengkap
- * tanpa menunggu JavaScript; kanvas hanyalah peningkatan (lihat docs/TOUR.md).
+ * Urutannya mengikuti AIDA: hero (perhatian) → profil & bento fokus (minat)
+ * → proyek pilihan yang menempel dan akordeon keahlian (keinginan) → kontak
+ * (aksi). Semua data diambil di sini, jadi HTML pertama sudah memuat seluruh
+ * isi; JavaScript hanya menambah gerak dan form kontak.
  *
  * Judul dan Open Graph memakai bawaan root layout; canonical disetel di sini
  * (root layout sengaja tidak punya bawaannya).
- * Beranda lama masih bisa dibuka di /classic selama masa pembandingan.
  */
 
 // Data portfolio jarang berubah; segarkan tiap 5 menit.
@@ -38,31 +38,27 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [{ projects, total }, featured, experiences, tags] = await Promise.all([
-    // Satu lebih banyak dari kapasitas rak: cukup untuk tahu ada "sisanya".
-    getProjectsPage({ page: 1, limit: MAX_STATIONS + 1 }),
+  const [featured, { total }, experiences, tags] = await Promise.all([
     getFeaturedProjects(),
+    // Hanya untuk jumlah total di tautan "All N projects".
+    getProjectsPage({ page: 1, limit: 1 }),
     getExperiences(),
     getTags(),
   ]);
 
   return (
-    <>
-      {/* Lapisan pembuka: murni CSS, tidak menahan input, hilang sendiri. */}
-      <IntroOverlay />
-      <TourShell
-        projects={projects.slice(0, MAX_STATIONS).map(toPlaygroundProject)}
-        // `total` dari meta API bisa cacat (bukan angka); jangan sampai NaN
-        // menghilangkan rak arsip.
-        total={
-          Number.isFinite(total)
-            ? Math.max(total, projects.length)
-            : projects.length
-        }
-        featured={featured.map(toPlaygroundProject)}
-        experiences={experiences.map(toPlaygroundExperience)}
-        skills={groupSkills(tags)}
+    <SiteShell>
+      <HomeHero />
+      <StackMarquee names={tags.map((tag) => tag.name)} />
+      <FocusBento />
+      <WorkShowcase
+        projects={featured}
+        // `total` dari meta API bisa cacat (bukan angka).
+        total={Number.isFinite(total) ? total : featured.length}
       />
-    </>
+      <StackAccordion groups={groupSkills(tags)} />
+      <ExperienceSection experiences={experiences} />
+      <ContactSection />
+    </SiteShell>
   );
 }

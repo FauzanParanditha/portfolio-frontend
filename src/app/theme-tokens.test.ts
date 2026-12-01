@@ -28,6 +28,9 @@ const tema: Record<string, Tokens> = {
   // Area kerja: yang tidak ditimpa jatuh ke bawaan.
   gelap: { ...bawaan, ...block(':root[data-theme="dark"]') },
   terang: { ...bawaan, ...block(':root[data-theme="light"]') },
+  // Halaman publik yang dibungkus `.site` (palet krem & bara): token yang
+  // tidak ditimpa jatuh ke bawaan.
+  situs: { ...bawaan, ...block(".site") },
 };
 
 // --- warna -----------------------------------------------------------------
@@ -190,6 +193,25 @@ describe("token tema", () => {
         kontras(hsl(t["--destructive-foreground"]), hsl(t["--destructive"])),
       ).toBeGreaterThanOrEqual(4.5);
     });
+  });
+});
+
+describe("token situs publik (.site)", () => {
+  it("menimpa setiap token warna bawaan — tidak ada yang bocor dari tema gelap", () => {
+    const warnaBawaan = Object.keys(bawaan)
+      .filter((k) => k !== "--radius")
+      .sort();
+    expect(Object.keys(block(".site")).sort()).toEqual(warnaBawaan);
+  });
+
+  it("menyatakan color-scheme terang, dan `:root` (area kerja, /playground) tetap gelap", () => {
+    const situs = css.slice(css.indexOf(".site {"));
+    expect(situs.slice(0, situs.indexOf("}"))).toMatch(
+      /color-scheme:\s*light;/,
+    );
+    const akar = css.slice(css.indexOf(":root {"));
+    expect(akar.slice(0, akar.indexOf("}"))).toMatch(/color-scheme:\s*dark;/);
+    expect(bawaan["--background"]).toBe("0 0% 0%");
   });
 });
 

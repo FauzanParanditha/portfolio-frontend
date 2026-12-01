@@ -1,100 +1,83 @@
 import type { Experience } from "@/types/experience";
 
 /**
- * Riwayat pengalaman di beranda.
+ * Riwayat pengalaman di beranda. Komponen SERVER.
  *
- * Sama seperti ProjectsSection: data datang sebagai prop dari komponen server,
- * sudah terurut, sehingga seluruh isinya terkirim di HTML pertama.
+ * Bila belum ada satu pun entri (dikelola dari /admin/experiences), bagian
+ * ini tidak dirender sama sekali — dan tautannya tidak ada di navigasi —
+ * daripada menampilkan judul di atas ruang kosong.
  */
 export const ExperienceSection = ({
   experiences,
 }: {
   experiences: Experience[];
 }) => {
+  if (experiences.length === 0) return null;
+
   return (
     <section
-      className="border-thin w-full border-b bg-zinc-950 pt-32 pb-32"
       id="experience"
-      aria-labelledby="experience-heading"
+      aria-labelledby="experience-title"
+      className="bg-cream text-ink pb-32 md:pb-48"
     >
-      <div className="container mx-auto px-6">
-        <div className="flex flex-col gap-16">
-          {/* Section Header */}
-          <div className="reveal-on-scroll border-thin flex items-end justify-between border-b pb-8">
-            <h2 id="experience-heading" className="section-title">
-              Experience
-            </h2>
-            <div className="eyebrow hidden md:block">[ CAREER PATH ]</div>
-          </div>
+      <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-14">
+        <h2
+          id="experience-title"
+          className="text-[clamp(2.75rem,5.5vw,5rem)] leading-[0.92] font-semibold tracking-[-0.05em]"
+        >
+          Experience
+        </h2>
 
-          {/* Experience List */}
-          <div className="flex w-full flex-col">
-            {experiences.map((exp, index) => (
-              <div
-                key={exp.id}
-                className="reveal-on-scroll group border-thin hover:bg-foreground hover:text-background -mx-6 flex flex-col items-start gap-8 border-b px-6 py-12 transition-colors duration-500 md:-mx-12 md:flex-row md:px-12"
-              >
-                {/* Index / Meta — menempel selama isi entri ini bergulir,
-                    sehingga periode dan nomornya tetap terbaca pada entri yang
-                    panjang. Murni CSS `position: sticky`; `self-start` wajib
-                    agar sticky bekerja di dalam kontainer flex. */}
-                <div className="flex flex-col gap-4 md:sticky md:top-28 md:w-1/4 md:self-start">
-                  <span className="stat-num text-xs opacity-50">
-                    (0{index + 1})
+        <ol className="border-ink/10 mt-14 border-t md:mt-20">
+          {experiences.map((exp) => (
+            <li
+              key={exp.id}
+              className="border-ink/10 grid gap-6 border-b py-10 md:grid-cols-12 md:gap-10 md:py-14"
+            >
+              <p className="text-clay font-mono text-xs tracking-[0.16em] uppercase md:col-span-3">
+                {exp.startDate} — {exp.isCurrent ? "Present" : "Finished"}
+              </p>
+              <div className="md:col-span-9">
+                <h3 className="text-3xl leading-tight font-semibold tracking-[-0.035em] md:text-4xl">
+                  {exp.title}{" "}
+                  <span className="text-stone font-medium">
+                    at {exp.company}
                   </span>
-                  <div className="stat-num text-sm tracking-widest uppercase">
-                    {exp.startDate} — <br />
-                    {exp.isCurrent ? "Present" : "Finished"}
-                  </div>
-                </div>
-
-                {/* Main Content */}
-                <div className="flex flex-col gap-6 md:w-3/4">
-                  <div className="flex flex-col gap-2 md:flex-row md:items-baseline md:gap-4">
-                    <h3 className="text-2xl font-bold tracking-tight uppercase md:text-4xl">
-                      {exp.title}
-                    </h3>
-                    <span className="text-lg opacity-60 md:text-xl">
-                      @ {exp.company}
-                    </span>
-                  </div>
-
-                  <p className="max-w-3xl text-lg leading-relaxed opacity-80 md:text-xl">
+                </h3>
+                {exp.description ? (
+                  <p className="text-stone mt-5 max-w-3xl text-lg leading-relaxed">
                     {exp.description}
                   </p>
-
-                  {/* Highlights */}
-                  {(exp.highlights?.length ?? 0) > 0 && (
-                    <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                      {(exp.highlights || []).map((item, i) => (
-                        <li key={i} className="flex gap-4 opacity-70">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
-                          <span className="text-sm md:text-base">
-                            {item.text}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {/* Tags */}
-                  {(exp.tags?.length ?? 0) > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {(exp.tags || []).map((tag) => (
+                ) : null}
+                {(exp.highlights?.length ?? 0) > 0 ? (
+                  <ul className="mt-6 grid gap-3 md:grid-cols-2">
+                    {(exp.highlights ?? []).map((item, i) => (
+                      <li key={i} className="flex gap-3 text-base">
                         <span
-                          key={tag.id + tag.name}
-                          className="rounded-full border border-current px-3 py-1 font-mono text-xs tracking-widest uppercase"
-                        >
-                          {tag.name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                          aria-hidden="true"
+                          className="bg-ember mt-2.5 size-1.5 shrink-0 rounded-full"
+                        />
+                        {item.text}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {(exp.tags?.length ?? 0) > 0 ? (
+                  <ul className="mt-6 flex flex-wrap gap-2">
+                    {(exp.tags ?? []).map((tag) => (
+                      <li
+                        key={tag.id + tag.name}
+                        className="border-ink/12 text-ink/80 rounded-full border px-3 py-1 text-sm"
+                      >
+                        {tag.name}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
-            ))}
-          </div>
-        </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
