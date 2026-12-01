@@ -3,8 +3,11 @@ import { PROFILE } from "@/content/profile";
 import { cn } from "@/lib/utils";
 
 /**
- * Profil + bento "cara saya membangun backend". Komponen SERVER (diagramnya
- * komponen klien kecil).
+ * Bento "Built to stay readable." — contoh nyata sesudah bagian "How I build".
+ * Komponen SERVER (diagramnya komponen klien kecil).
+ *
+ * Paragraf profil yang dulu membuka bagian ini kini menjadi pembuka "How I
+ * build" (ProcessSteps), jadi di sini hanya judul ringkas.
  *
  * Kartu terbesar adalah diagram alur proyek sungguhan (Registrar Payment
  * Gateway); tiga angka profil mengisi sisanya. Grid memakai
@@ -29,22 +32,17 @@ export function FocusBento({ flowHref }: { flowHref?: string }) {
     <section
       id="focus"
       aria-labelledby="focus-title"
-      className="bg-cream text-ink py-32 md:py-48"
+      className="bg-cream text-ink pt-24 pb-16 md:pt-32 md:pb-20"
     >
       <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-14">
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-          <h2
-            id="focus-title"
-            className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] lg:col-span-5"
-          >
-            Built to stay readable.
-          </h2>
-          <p className="text-stone max-w-2xl text-xl leading-relaxed text-pretty md:text-2xl lg:col-span-7 lg:pt-3">
-            {PROFILE.about}
-          </p>
-        </div>
+        <h2
+          id="focus-title"
+          className="text-[clamp(2.25rem,4vw,3.5rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
+        >
+          Built to stay readable.
+        </h2>
 
-        <div className="mt-20 grid grid-flow-dense grid-cols-2 gap-3 md:mt-28 md:grid-cols-4 md:gap-4">
+        <div className="mt-10 grid grid-flow-dense grid-cols-2 gap-3 md:mt-14 md:grid-cols-4 md:gap-4">
           <Card
             surface="band-ink ember-glow"
             className="grain relative col-span-2 md:col-span-4 xl:col-span-3 xl:row-span-3"
