@@ -9,25 +9,22 @@ import { WorkCarousel } from "@/components/site/WorkCarousel";
 import { ProcessSteps } from "@/components/site/ProcessSteps";
 import {
   getExperiences,
-  featuredProjectsPath,
-  getFeaturedProjectsResponse,
+  getFeaturedProjects,
   getProjectBySlug,
   getProjectIndex,
   getTags,
 } from "@/lib/server/portfolio";
 import { groupSkills } from "@/lib/skills";
-import type { PlaygroundResponse } from "@/components/site/ApiPlayground";
-import { describeItems, toPreview } from "@/lib/jsonPreview";
 import type { Metadata } from "next";
 
 /**
  * Beranda — komponen SERVER, tanpa 3D.
  *
- * Urutannya mengikuti AIDA: hero dengan playground API (perhatian) → carousel
+ * Urutannya mengikuti AIDA: hero dengan kalimat pencari proyek (perhatian) → carousel
  * proyek pilihan (minat) → "How I build" dan bento contoh nyata
  * (keinginan) → keahlian, lalu kontak (aksi). Semua data diambil di sini, jadi
  * HTML pertama sudah memuat seluruh isi; JavaScript hanya menambah gerak,
- * playground, dan form kontak.
+ * kalimat pencari, dan form kontak.
  *
  * Judul dan Open Graph memakai bawaan root layout; canonical disetel di sini
  * (root layout sengaja tidak punya bawaannya).
@@ -48,26 +45,19 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [featuredResponse, index, experiences, tags, flowProject] =
-    await Promise.all([
-      getFeaturedProjectsResponse(),
-      // Jumlah total ("All N projects"), slug dan tag untuk playground hero.
-      getProjectIndex(),
-      getExperiences(),
-      getTags(),
-      getProjectBySlug(FLOW_SLUG),
-    ]);
-  const featured = featuredResponse?.data ?? [];
+  const [featured, index, experiences, tags, flowProject] = await Promise.all([
+    getFeaturedProjects(),
+    // Jumlah total ("All N projects") dan ringkasan proyek untuk kalimat
+    // pencari di hero.
+    getProjectIndex(),
+    getExperiences(),
+    getTags(),
+    getProjectBySlug(FLOW_SLUG),
+  ]);
 
   return (
     <SiteShell>
-      <HomeHero
-        playground={{
-          initial: initialResponse(featuredResponse),
-          tags: index.usedTags,
-          projects: index.projects,
-        }}
-      />
+      <HomeHero projects={index.finder} />
       <StackMarquee names={tags.map((tag) => tag.name)} />
       <WorkCarousel
         projects={featured}
@@ -82,22 +72,4 @@ export default async function Home() {
       <ContactSection />
     </SiteShell>
   );
-}
-
-/**
- * Respons proyek unggulan yang SUDAH diambil untuk halaman ini, dipangkas
- * menjadi pratinjau JSON untuk playground hero. Dikirim sebagai pratinjau,
- * bukan respons utuh, supaya payload halaman tidak membawa proyek-proyek itu
- * dua kali. `null` bila API tidak terjangkau saat render.
- */
-function initialResponse(json: unknown): PlaygroundResponse | null {
-  if (!json) return null;
-  return {
-    path: featuredProjectsPath(),
-    status: 200,
-    ms: null,
-    bytes: new TextEncoder().encode(JSON.stringify(json)).length,
-    items: describeItems(json),
-    preview: toPreview(json),
-  };
 }

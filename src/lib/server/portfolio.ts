@@ -1,3 +1,4 @@
+import type { FinderProject } from "@/lib/finder";
 import { serverApiBase } from "@/lib/server/apiBase";
 import type {
   Experience,
@@ -63,25 +64,11 @@ async function getJson<T>(path: string): Promise<T | null> {
   }
 }
 
-/** Path permintaan proyek unggulan (relatif terhadap basis API). */
-export function featuredProjectsPath(limit = 6): string {
-  return `/projects?featured=true&page=1&limit=${limit}`;
-}
-
-/**
- * Respons UTUH `/projects?featured=true` (data + meta), atau `null` bila API
- * tidak terjangkau. Beranda menampilkannya apa adanya di playground hero
- * sebagai respons terakhir, tanpa permintaan tambahan dari peramban.
- */
-export async function getFeaturedProjectsResponse(
-  limit = 6,
-): Promise<ProjectListResponse<Project> | null> {
-  return getJson<ProjectListResponse<Project>>(featuredProjectsPath(limit));
-}
-
 /** Proyek unggulan untuk section "Selected Works" di beranda. */
 export async function getFeaturedProjects(limit = 6): Promise<Project[]> {
-  const json = await getFeaturedProjectsResponse(limit);
+  const json = await getJson<ProjectListResponse<Project>>(
+    `/projects?featured=true&page=1&limit=${limit}`,
+  );
   return json?.data ?? [];
 }
 
@@ -169,6 +156,8 @@ export interface ProjectIndex {
   total: number;
   projects: { slug: string; title: string }[];
   usedTags: string[];
+  /** Ringkasan kecil semua proyek untuk kalimat pencari di hero. */
+  finder: FinderProject[];
 }
 
 /**
@@ -195,6 +184,14 @@ export async function getProjectIndex(): Promise<ProjectIndex> {
     total:
       typeof total === "number" && Number.isFinite(total) ? total : data.length,
     projects: data.map((p) => ({ slug: p.slug, title: p.title })),
+    finder: data.map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      category: p.category || undefined,
+      role: p.role || undefined,
+      tags: (p.tags ?? []).map((t) => t.name).filter(Boolean),
+      coverImageUrl: p.coverImageUrl || undefined,
+    })),
     usedTags: Array.from(names).sort((a, b) => a.localeCompare(b)),
   };
 }

@@ -747,27 +747,10 @@
 }
 
 /* --------------------------------------------------------------------------
-   Playground API di hero (ApiPlayground) dan diagram alur (BackendFlow).
+   Diagram alur (BackendFlow).
    -------------------------------------------------------------------------- */
 @layer utilities {
-  /* Baris pil yang bisa digeser menyamping (playground di hero): tepinya
-     memudar supaya jelas masih ada pilihan di luar bidang. */
-  .scroll-fade {
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 1.25rem,
-      #000 calc(100% - 1.25rem),
-      transparent 100%
-    );
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    /* Respons yang baru datang: naik dan memudar masuk. */
-    .console-swap {
-      animation: console-swap 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
     /* Titik yang mengalir di diagram versi tegak. */
     .flow-drop {
       animation: flow-drop 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -781,17 +764,6 @@
     .flow-drop {
       display: none;
     }
-  }
-}
-
-@keyframes console-swap {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -829,38 +801,58 @@
   }
 }
 
-/* Judul besar carousel beranda: huruf keluar/masuk topeng, bertahap. */
+/* Judul besar carousel beranda: huruf keluar/masuk SATU wadah bertopeng
+   setinggi satu baris (`--title-h`), searah gulir. Jedanya disetel inline. */
 @layer utilities {
   @media (prefers-reduced-motion: no-preference) {
-    .char-in {
-      animation: char-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    .title-in-up {
+      animation: title-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      --title-from: var(--title-h, 110%);
     }
-    .char-out {
-      animation: char-out 420ms cubic-bezier(0.7, 0, 0.84, 0) both;
+    .title-in-down {
+      animation: title-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      --title-from: calc(var(--title-h, 110%) * -1);
+    }
+    .title-out-up {
+      animation: title-out 260ms cubic-bezier(0.7, 0, 0.84, 0) both;
+      --title-to: calc(var(--title-h, 110%) * -1);
+    }
+    .title-out-down {
+      animation: title-out 260ms cubic-bezier(0.7, 0, 0.84, 0) both;
+      --title-to: var(--title-h, 110%);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .char-out {
+    [data-title-state="out"] {
       display: none;
     }
   }
 }
 
-@keyframes char-in {
+@keyframes title-in {
   from {
-    transform: translateY(110%);
+    transform: translateY(var(--title-from));
   }
   to {
     transform: none;
   }
 }
 
-@keyframes char-out {
+@keyframes title-out {
   from {
     transform: none;
   }
   to {
-    transform: translateY(-110%);
+    transform: translateY(var(--title-to));
+  }
+}
+
+/* Kartu hasil kalimat pencari (hero): masuk naik dan memudar, bertahap. */
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .finder-card {
+      animation: index-swap 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
   }
 }
 

@@ -1,27 +1,29 @@
-import { ApiPlayground } from "@/components/site/ApiPlayground";
+import { ProjectFinder } from "@/components/site/ProjectFinder";
+import type { FinderProject } from "@/lib/finder";
 import { PROFILE } from "@/content/profile";
 import { cn } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
  * Hero beranda — "editorial split". Komponen SERVER; satu-satunya bagian
- * klien adalah konsol di kanan.
+ * klien adalah kartu di kanan.
  *
- * Kiri: nama, judul utama, satu kalimat peran, dua ajakan. Kanan: playground
- * API publik situs ini — "gambar" hero yang jujur dan bisa dicoba: permintaan
- * sungguhan ke backend yang menjalankan situs ini, bukan foto stok atau
- * poster hiasan.
+ * Kiri: nama, judul utama, satu kalimat peran, dua ajakan. Kanan: kalimat
+ * pencari proyek ("Show me [web apps] built with [Go]") — "gambar" hero yang
+ * bisa dicoba siapa saja, berisi proyek sungguhan, dengan respons API asli
+ * untuk developer di balik tautan kecil.
  *
  * Gerak masuk memakai utility CSS `rise-in` dengan jeda bertahap 70 ms, jadi
  * mulai begitu markup di-parse dan diam bila pengguna meminta gerak
  * dikurangi.
  */
 export function HomeHero({
-  playground,
+  projects,
 }: {
-  playground: Omit<ComponentProps<typeof ApiPlayground>, "apiBase">;
+  /** Ringkasan semua proyek untuk kalimat pencari. */
+  projects: FinderProject[];
 }) {
   return (
     <section
@@ -85,7 +87,7 @@ export function HomeHero({
         </div>
 
         <Rise delay={160} className="min-w-0 lg:col-span-6 xl:pl-6">
-          <ApiPlayground {...playground} />
+          <ProjectFinder projects={projects} />
         </Rise>
       </div>
     </section>

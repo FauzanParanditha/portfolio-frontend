@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  describeItems,
-  formatBytes,
-  previewLines,
-  toPreview,
-} from "./jsonPreview";
+import { previewLines, toPreview } from "./jsonPreview";
 
 /** Baris pratinjau sebagai teks biasa dengan inden dua spasi. */
 const teks = (value: unknown, opts?: Parameters<typeof toPreview>[1]) =>
@@ -49,16 +44,5 @@ describe("jsonPreview", () => {
     expect(
       teks(v, { maxItems: 3, maxKeys: 24, maxString: 72, maxDepth: 3 }),
     ).toContain('"c": […]');
-  });
-
-  it("ringkasan jumlah item dan ukuran", () => {
-    expect(describeItems({ data: [1, 2], meta: { total: 12 } })).toBe(
-      "2 of 12 items",
-    );
-    expect(describeItems({ data: [1] })).toBe("1 item");
-    expect(describeItems({ data: { id: 1 } })).toBe("1 object");
-    expect(describeItems({ error: {} })).toBeNull();
-    expect(formatBytes(512)).toBe("512 B");
-    expect(formatBytes(18_400)).toBe("18.4 kB");
   });
 });

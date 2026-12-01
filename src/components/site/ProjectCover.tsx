@@ -58,7 +58,7 @@ export function ProjectCover({
       data-layout={layout}
       data-tone={tone}
       className={cn(
-        "grain @container absolute inset-0 overflow-hidden select-none",
+        "grain @container absolute inset-0 overflow-hidden select-none [--ci:clamp(0.75rem,5.5cqw,2.5rem)]",
         t.surface,
         className,
       )}
@@ -176,6 +176,13 @@ interface PartProps {
   tags: string[];
 }
 
+/**
+ * Label kecil (kategori, teknologi) disembunyikan di sampul mungil (< 13rem,
+ * mis. thumbnail di hero ponsel): di sana label 11px bertabrakan dengan
+ * monogram, dan namanya sudah ditulis di samping sampul.
+ */
+const SMALL_HIDE = "@max-[13rem]:hidden";
+
 /** Baris atas yang sama untuk semua tata letak: kategori + titik aksen. */
 function TopRow({
   t,
@@ -187,7 +194,12 @@ function TopRow({
   dot?: boolean;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 font-mono text-[11px] tracking-[0.18em] uppercase">
+    <div
+      className={cn(
+        "flex items-start justify-between gap-4 font-mono text-[11px] tracking-[0.18em] uppercase",
+        SMALL_HIDE,
+      )}
+    >
       <span className="truncate whitespace-nowrap">{label}</span>
       {dot ? <span className={cn("size-2 rounded-full", t.dot)} /> : null}
     </div>
@@ -220,7 +232,7 @@ function Corner({ t, mark, label, tags }: PartProps) {
   return (
     <>
       <div className="absolute inset-0" style={gridStyle(t)} />
-      <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
+      <div className="absolute inset-0 flex flex-col justify-between p-[var(--ci)]">
         <TopRow t={t} label={label} />
         <div className="flex items-end justify-between gap-6">
           <ul
@@ -250,21 +262,26 @@ function Corner({ t, mark, label, tags }: PartProps) {
   );
 }
 
-/** Monogram raksasa yang terpotong tepi atas-kiri; teknologi sebaris di bawah. */
+/**
+ * Monogram raksasa di kiri atas — DI DALAM kartu, dengan inset yang sama
+ * dengan label lain (`--ci`), dan diperkecil menurut jumlah hurufnya supaya
+ * selalu utuh (lebar ≈ 0,6 em per huruf, dibatasi 84% lebar kartu).
+ * Teknologi sebaris di bawah.
+ */
 function Bleed({ t, mark, label, tags }: PartProps) {
   return (
     <>
       <span
         className={cn(
-          "absolute top-[-0.2em] left-[-0.06em] leading-[0.85] font-semibold tracking-[-0.07em] whitespace-nowrap",
+          "absolute top-[var(--ci)] left-[var(--ci)] leading-[0.82] font-semibold tracking-[-0.06em] whitespace-nowrap",
           t.mark,
         )}
-        style={markSize(mark, 52)}
+        style={{ fontSize: giantSize(mark) }}
       >
         {mark}
       </span>
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 p-5 sm:p-7">
-        <div className="min-w-0">
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 p-[var(--ci)]">
+        <div className={cn("min-w-0", SMALL_HIDE)}>
           <span className="font-mono text-[11px] tracking-[0.18em] whitespace-nowrap uppercase">
             {label}
           </span>
@@ -283,6 +300,16 @@ function Bleed({ t, mark, label, tags }: PartProps) {
       </div>
     </>
   );
+}
+
+/**
+ * Ukuran monogram raksasa (cqw): maksimal 34cqw, dan cukup kecil agar
+ * `n` huruf (≈ 0,6 em per huruf) muat dalam 84cqw. Dipakai juga sebagai
+ * acuan oleh tekstur Canvas2D (coverTexture.ts) yang mengukur langsung.
+ */
+export function giantSize(mark: string): string {
+  const n = Math.max(1, mark.length);
+  return `${Math.min(34, 84 / (0.6 * n)).toFixed(1)}cqw`;
 }
 
 /** Cincin konsentris di kanan dengan monogram di cakram pusatnya. */
@@ -308,7 +335,7 @@ function Rings({ t, mark, label, tags }: PartProps) {
           {mark}
         </span>
       </div>
-      <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
+      <div className="absolute inset-0 flex flex-col justify-between p-[var(--ci)]">
         <TopRow t={t} label={label} dot={false} />
         <ul
           className={cn(
@@ -332,9 +359,14 @@ function Stack({ t, mark, label, tags }: PartProps) {
   return (
     <>
       <div className="absolute inset-0" style={gridStyle(t, 64)} />
-      <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
+      <div className="absolute inset-0 flex flex-col justify-between p-[var(--ci)]">
         <div className="flex items-start justify-between gap-4">
-          <span className="font-mono text-[11px] tracking-[0.18em] whitespace-nowrap uppercase">
+          <span
+            className={cn(
+              "font-mono text-[11px] tracking-[0.18em] whitespace-nowrap uppercase",
+              SMALL_HIDE,
+            )}
+          >
             {label}
           </span>
           <span

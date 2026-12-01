@@ -98,7 +98,9 @@ export function drawCoverTexture(
   const t = TONE_SPECS[tone];
   const mark = monogram(item.title);
   const label = (item.category || "Project").toUpperCase();
-  const pad = w * 0.045;
+  // Inset seragam untuk semua elemen. Sedikit lebih besar dari sampul DOM
+  // (5,5cqw) karena tekstur diregangkan dan ditekuk di kartu samping.
+  const pad = w * 0.065;
 
   g.fillStyle = t.base;
   g.fillRect(0, 0, w, h);
@@ -173,26 +175,38 @@ export function drawCoverTexture(
     g.fillStyle = t.sub;
     g.font = mono(small);
     item.tags.slice(0, 4).forEach((tag, i, arr) => {
-      g.fillText(
+      fitText(
+        g,
         spaced(tag.toUpperCase()),
         pad,
         h - pad - (arr.length - 1 - i) * small * 1.6,
+        w * 0.42,
       );
     });
   } else if (layout === "bleed") {
-    const size = w * 0.52 * markScale;
+    // Monogram raksasa DI DALAM kartu pada inset yang sama, diperkecil
+    // sampai utuh: lebar ≤ lebar kartu − 2 inset, tinggi ≤ 45% kartu.
+    let size = w * 0.34;
+    g.font = markFont(size);
+    const mw = g.measureText(mark).width;
+    if (mw > w - 2 * pad) size *= (w - 2 * pad) / mw;
+    size = Math.min(size, h * 0.62);
     g.font = markFont(size);
     g.textBaseline = "top";
-    g.fillStyle = markFill(0, 0, w * 0.6, size);
-    g.fillText(mark, -w * 0.02, -size * 0.2);
+    g.fillStyle = markFill(pad, pad, pad + w * 0.6, pad + size);
+    // Huruf Outfit punya ruang di atas tinggi huruf kapital; geser naik
+    // sedikit agar puncak hurufnya rata dengan inset.
+    g.fillText(mark, pad, pad - size * 0.12);
     g.textBaseline = "alphabetic";
     g.fillStyle = t.sub;
     g.font = mono(small);
     g.fillText(spaced(label), pad, h - pad - small * 1.8);
-    g.fillText(
+    fitText(
+      g,
       spaced(item.tags.slice(0, 5).join("  /  ").toUpperCase()),
       pad,
       h - pad,
+      w - 2 * pad,
     );
   } else if (layout === "rings") {
     const cx = w * 0.7;
@@ -220,10 +234,12 @@ export function drawCoverTexture(
     g.fillStyle = t.sub;
     g.font = mono(small);
     item.tags.slice(0, 4).forEach((tag, i, arr) => {
-      g.fillText(
+      fitText(
+        g,
         spaced(tag.toUpperCase()),
         pad,
         h - pad - (arr.length - 1 - i) * small * 1.6,
+        w * 0.42,
       );
     });
   } else {
@@ -247,11 +263,37 @@ export function drawCoverTexture(
     tags.forEach((tag, i) => {
       g.fillStyle = tone === "ink" || tone === "rust" ? "#f7f2ea" : "#160c07";
       g.globalAlpha = i === 1 ? 0.55 : 1;
-      g.fillText(tag, pad, h - pad - (tags.length - 1 - i) * size * 0.98);
+      fitText(
+        g,
+        tag,
+        pad,
+        h - pad - (tags.length - 1 - i) * size * 0.98,
+        w - 2 * pad,
+      );
     });
     g.globalAlpha = 1;
   }
   return c;
+}
+
+/**
+ * Tulis teks satu baris; bila lebih lebar dari `max`, dipotong dengan "…"
+ * (seperti `truncate` di sampul DOM) — tidak pernah melewati inset.
+ */
+function fitText(
+  g: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  max: number,
+) {
+  if (g.measureText(text).width <= max) {
+    g.fillText(text, x, y);
+    return;
+  }
+  let t = text;
+  while (t.length > 1 && g.measureText(`${t}…`).width > max) t = t.slice(0, -1);
+  g.fillText(`${t.trimEnd()}…`, x, y);
 }
 
 /** Jarak huruf lebar ala label mono di sampul DOM. */

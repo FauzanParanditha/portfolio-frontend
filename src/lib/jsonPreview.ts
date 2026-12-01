@@ -1,11 +1,7 @@
 /**
  * Pratinjau JSON yang dipangkas — untuk menampilkan respons API asli di ruang
- * sempit (playground di hero) tanpa mengirim atau menggambar seluruh isinya.
- *
- * Fungsi murni, tanpa React: dipakai di SERVER (respons awal yang sudah
- * diambil `page.tsx` dipangkas dulu sebelum dikirim ke klien, supaya payload
- * halaman tidak membawa proyek utuh dua kali) dan di KLIEN (respons dari
- * tombol Send).
+ * sempit (panel developer kalimat pencari di hero) tanpa menggambar seluruh
+ * isinya. Fungsi murni, tanpa React.
  *
  * Pemangkasan selalu terlihat, tidak pernah diam-diam: string panjang diakhiri
  * "…", larik menyisakan beberapa butir pertama lalu baris "… N more", dan
@@ -178,29 +174,4 @@ function scalar(
     case "deep":
       return { kind: "more", text: node.kind === "arr" ? "[…]" : "{…}" };
   }
-}
-
-/** Ukuran dalam byte (UTF-8) dari teks respons, untuk ditampilkan. */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1000) return `${bytes} B`;
-  return `${(bytes / 1000).toFixed(1)} kB`;
-}
-
-/**
- * Ringkasan isi respons berenvelope `{ data, meta }`: "6 items",
- * "6 of 12 items", atau "1 object". `null` bila bentuknya lain.
- */
-export function describeItems(json: unknown): string | null {
-  if (!json || typeof json !== "object") return null;
-  const { data, meta } = json as { data?: unknown; meta?: { total?: unknown } };
-  if (Array.isArray(data)) {
-    const n = data.length;
-    const total = typeof meta?.total === "number" ? meta.total : null;
-    const noun = (total ?? n) === 1 ? "item" : "items";
-    return total !== null && total > n
-      ? `${n} of ${total} ${noun}`
-      : `${n} ${noun}`;
-  }
-  if (data && typeof data === "object") return "1 object";
-  return null;
 }

@@ -129,9 +129,10 @@ describe("WorkCarousel (beranda)", () => {
       "aria-live",
       "polite",
     );
-    expect(within(s).getByTestId("carousel-title").textContent).toContain(
-      "Project\u00a03",
-    );
+    const aktif = within(s)
+      .getByTestId("carousel-title")
+      .querySelector('[data-title-state="in"]');
+    expect(aktif?.textContent).toBe("Project\u00a03");
     expect(
       within(s).getByRole("link", { name: "View case: Project 3" }),
     ).toHaveAttribute("href", "/projects/project-3");
@@ -145,6 +146,51 @@ describe("WorkCarousel (beranda)", () => {
     act(() => setGulir(5 * 450 + 1500));
     jalan();
     expect(counter).toHaveAttribute("data-value", "06-06");
+  });
+
+  it("judul: satu baris di satu wadah bertopeng; arah mengikuti gulir; tidak menumpuk", () => {
+    render(<WorkCarousel projects={enam} total={12} />);
+    const s = stage();
+    const box = within(s).getByTestId("carousel-title");
+    const mask = within(s).getByTestId("carousel-title-mask");
+    expect(mask.style.overflow).toBe("clip");
+    const lines = () => [...mask.querySelectorAll("[data-title-state]")];
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0]).toHaveClass("whitespace-nowrap");
+
+    // Maju: lama naik keluar, baru dari bawah.
+    act(() => setGulir(450));
+    act(() => void vi.advanceTimersByTime(400));
+    expect(box).toHaveAttribute("data-dir", "up");
+    expect(lines().map((l) => l.getAttribute("data-title-state"))).toEqual([
+      "out",
+      "in",
+    ]);
+    expect(lines()[1].querySelector("span")).toHaveClass("title-in-up");
+    expect(lines()[0].querySelector("span")).toHaveClass("title-out-up");
+    // Semua judul berada DI DALAM wadah bertopeng.
+    expect(box.querySelectorAll("[data-title-state]")).toHaveLength(2);
+    jalan();
+    expect(lines()).toHaveLength(1);
+
+    // Gulir cepat melewati beberapa proyek: paling banyak dua lapis.
+    act(() => setGulir(5 * 450));
+    act(() => void vi.advanceTimersByTime(200));
+    expect(lines().length).toBeLessThanOrEqual(2);
+    // Dua kali: efek React dari pergantian terakhir baru berjalan saat `act`
+    // pertama selesai, lalu pewaktu pelepasan judul lama berjalan di yang kedua.
+    jalan();
+    jalan();
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0].textContent).toBe("Project\u00a06");
+
+    // Mundur: arah terbalik.
+    act(() => setGulir(3 * 450));
+    act(() => void vi.advanceTimersByTime(400));
+    expect(box).toHaveAttribute("data-dir", "down");
+    expect(mask.querySelector('[data-title-state="in"] span')).toHaveClass(
+      "title-in-down",
+    );
   });
 
   it("Next/Prev menggulir halaman ke posisi proyeknya (satu sumber kebenaran)", () => {

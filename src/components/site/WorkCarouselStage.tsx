@@ -400,7 +400,7 @@ export function WorkCarouselStage({
 
         {/* Judul besar: berganti per huruf di dalam topeng. Hiasan — nama
             proyek diumumkan lewat aria-live dan ada di daftar tautan. */}
-        <BigTitle title={current.title} />
+        <BigTitle title={current.title} index={active} />
 
         {/* Panggung: mengisi sisa tinggi. Bisa difokus; panah kiri/kanan
             berpindah proyek. */}
@@ -591,65 +591,188 @@ function StageSize({
   return null;
 }
 
+/** Batas atas ukuran judul besar (sama dengan sebelumnya). */
+const TITLE_MAX = "min(8vw, 9svh, 8.5rem)";
+/** Lama animasi keluar + jeda terakhir (ms); setelahnya judul lama dilepas. */
+const TITLE_OUT_MS = 450;
+/** Pergantian dalam jangka ini dianggap gulir cepat: tanpa animasi keluar. */
+const TITLE_BUSY_MS = 380;
+
 /**
- * Judul besar per huruf: huruf lama naik keluar topeng, huruf baru naik
- * masuk, bertahap. Ukuran huruf menyesuaikan panjang judul supaya satu
- * baris.
+ * Judul besar carousel: SELALU satu baris, di dalam SATU wadah bertopeng
+ * setinggi tepat satu baris (`overflow: clip`).
+ *
+ * - Ukuran: setiap judul diukur pada ukuran maksimum (`TITLE_MAX`); bila
+ *   lebih lebar dari wadah, ia diperkecil dengan faktor `--fit` sampai muat.
+ *   Tinggi wadah tetap (satu baris ukuran maksimum), judul yang diperkecil
+ *   duduk di dasar baris, jadi tidak ada yang melompat.
+ * - Pergantian: judul lama keluar dan judul baru masuk per huruf dengan
+ *   stagger, keduanya di dalam wadah yang sama — tidak pernah terlihat di
+ *   luar baris. Arah mengikuti arah gulir: maju = lama naik, baru dari bawah;
+ *   mundur = kebalikannya (`data-dir`).
+ * - Gulir cepat: hanya ada DUA lapis sekaligus (yang sedang tampil menjadi
+ *   "lama", yang terakhir menjadi "baru"); lapis lebih tua langsung dibuang.
+ * - Gerak dikurangi: tanpa animasi; judul lama disembunyikan seketika.
  */
-function BigTitle({ title }: { title: string }) {
-  const [prev, setPrev] = useState<string | null>(null);
-  const [cur, setCur] = useState(title);
-  if (title !== cur) {
-    setPrev(cur);
-    setCur(title);
+function BigTitle({ title, index }: { title: string; index: number }) {
+  const [layers, setLayers] = useState<{
+    cur: string;
+    curIndex: number;
+    prev: string | null;
+    dir: "up" | "down";
+    serial: number;
+    /** Pergantian sebelumnya masih baru: ini gulir cepat. */
+    busy: boolean;
+  }>({
+    cur: title,
+    curIndex: index,
+    prev: null,
+    dir: "up",
+    serial: 0,
+    busy: false,
+  });
+
+  if (title !== layers.cur) {
+    setLayers({
+      cur: title,
+      curIndex: index,
+      // Gulir cepat: judul perantara tidak dianimasikan keluar — hanya yang
+      // terakhir yang masuk, jadi tidak ada lapisan yang menumpuk.
+      prev: layers.busy ? null : layers.cur,
+      dir: index >= layers.curIndex ? "up" : "down",
+      serial: layers.serial + 1,
+      busy: true,
+    });
   }
+
   useEffect(() => {
-    if (prev === null) return;
-    const t = window.setTimeout(() => setPrev(null), 700);
-    return () => window.clearTimeout(t);
-  }, [prev]);
+    if (layers.serial === 0) return;
+    const out = window.setTimeout(
+      () => setLayers((l) => (l.prev === null ? l : { ...l, prev: null })),
+      TITLE_OUT_MS,
+    );
+    const calm = window.setTimeout(
+      () => setLayers((l) => ({ ...l, busy: false })),
+      TITLE_BUSY_MS,
+    );
+    return () => {
+      window.clearTimeout(out);
+      window.clearTimeout(calm);
+    };
+  }, [layers.serial]);
 
-  const size = (t: string) =>
-    `min(8vw, ${(160 / Math.max(8, t.length)).toFixed(2)}vw, 9svh, 8.5rem)`;
-  const chars = (t: string, cls: string) =>
-    Array.from(t).map((ch, i) => (
-      <span
-        key={i}
-        className="inline-block overflow-hidden pb-[0.12em] align-bottom"
-      >
-        <span
-          className={cn("inline-block", cls)}
-          style={{
-            animationDelay: `${(cls === "char-in" ? 140 : 0) + Math.min(i, 30) * 18}ms`,
-          }}
-        >
-          {ch === " " ? " " : ch}
-        </span>
-      </span>
-    ));
-
+  const boxRef = useRef<HTMLDivElement>(null);
   return (
     <div
+      ref={boxRef}
       aria-hidden="true"
       data-testid="carousel-title"
-      className="relative z-10 mx-auto grid w-full max-w-[1600px] shrink-0 place-items-center px-14 text-center"
+      data-dir={layers.dir}
+      className="relative z-10 mx-auto w-full max-w-[1600px] shrink-0 px-14"
     >
-      {prev !== null ? (
-        <p
-          key={`out-${prev}`}
-          className="pointer-events-none col-start-1 row-start-1 leading-[0.95] font-semibold tracking-[-0.055em] whitespace-nowrap"
-          style={{ fontSize: size(prev) }}
-        >
-          {chars(prev, "char-out")}
-        </p>
-      ) : null}
-      <p
-        key={`in-${cur}`}
-        className="col-start-1 row-start-1 leading-[0.95] font-semibold tracking-[-0.055em] whitespace-nowrap"
-        style={{ fontSize: size(cur) }}
+      {/* Wadah topeng: tinggi satu baris ukuran maksimum. */}
+      <div
+        data-testid="carousel-title-mask"
+        className="relative w-full"
+        style={{
+          height: `calc(${TITLE_MAX} * 1.12)`,
+          overflow: "clip",
+          ["--title-h" as string]: `calc(${TITLE_MAX} * 1.12)`,
+        }}
       >
-        {chars(cur, prev !== null ? "char-in" : "")}
-      </p>
+        {layers.prev !== null ? (
+          <TitleLine
+            key={`out-${layers.serial}`}
+            text={layers.prev}
+            state="out"
+            dir={layers.dir}
+            boxRef={boxRef}
+          />
+        ) : null}
+        <TitleLine
+          key={`in-${layers.serial}`}
+          text={layers.cur}
+          state={layers.serial === 0 ? "rest" : "in"}
+          dir={layers.dir}
+          boxRef={boxRef}
+        />
+      </div>
     </div>
+  );
+}
+
+/** Satu judul utuh satu baris, diperkecil agar muat lebar wadah. */
+function TitleLine({
+  text,
+  state,
+  dir,
+  boxRef,
+}: {
+  text: string;
+  state: "in" | "out" | "rest";
+  dir: "up" | "down";
+  boxRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  // Ukur pada ukuran maksimum, lalu tulis faktor muat ke --fit (tanpa render
+  // ulang React). Diulang saat lebar wadah berubah.
+  useEffect(() => {
+    const el = ref.current;
+    const box = boxRef.current;
+    if (!el || !box) return;
+    const fit = () => {
+      el.style.setProperty("--fit", "1");
+      const avail = el.parentElement?.clientWidth ?? 0;
+      const need = el.scrollWidth;
+      const f = avail > 0 && need > avail ? avail / need : 1;
+      el.style.setProperty("--fit", f.toFixed(4));
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [boxRef, text]);
+
+  const chars = Array.from(text);
+  // Huruf yang keluar mulai dari ujung yang searah gerak; stagger pendek dan
+  // dibatasi supaya judul panjang tetap selesai cepat.
+  // Keluar cepat (stagger total ≤ 90 ms); masuk menunggu sampai yang keluar
+  // hampir lewat, supaya dua judul tidak bertumpuk di dalam baris.
+  const per =
+    state === "out"
+      ? Math.min(6, 90 / Math.max(1, chars.length))
+      : Math.min(14, 180 / Math.max(1, chars.length));
+  return (
+    <p
+      ref={ref}
+      data-title-state={state}
+      className={cn(
+        "absolute inset-x-0 bottom-0 mx-auto w-max max-w-none text-center leading-[1.12] font-semibold tracking-[-0.055em] whitespace-nowrap",
+        state === "out" && "pointer-events-none",
+      )}
+      style={{ fontSize: `calc(${TITLE_MAX} * var(--fit, 1))` }}
+    >
+      {chars.map((ch, i) => (
+        <span
+          key={i}
+          className={cn(
+            "inline-block",
+            state === "in" && (dir === "up" ? "title-in-up" : "title-in-down"),
+            state === "out" &&
+              (dir === "up" ? "title-out-up" : "title-out-down"),
+          )}
+          style={
+            state === "rest"
+              ? undefined
+              : {
+                  animationDelay: `${Math.round((state === "in" ? 170 : 0) + i * per)}ms`,
+                }
+          }
+        >
+          {ch === " " ? "\u00a0" : ch}
+        </span>
+      ))}
+    </p>
   );
 }
