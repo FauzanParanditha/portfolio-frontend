@@ -8,7 +8,8 @@
  * miring dan mengabur; proyek berikutnya datang dari kanan bawah.
  *
  * Angka dasarnya diukur pada panggung selebar 1440 px lalu diskalakan dengan
- * lebar panggung (`scale` = lebar / 1440):
+ * lebar panggung, dibatasi 1440 (`scale` = min(lebar, 1440) / 1440) supaya di
+ * layar lebih lebar heliks tetap sejajar dengan kontainer teks:
  *
  *   jari-jari R 1093 px, perspektif 1836 px, kartu 580 × 363 px,
  *   turun 205 px per 30°.
@@ -18,6 +19,8 @@
  */
 
 export const BASE_WIDTH = 1440;
+/** Pusat heliks bergeser 3% panggung dasar (≈43 px) ke kanan dari tengah. */
+export const ANCHOR_SHIFT = BASE_WIDTH * 0.03;
 export const RADIUS = 1093;
 export const PERSPECTIVE = 1836;
 export const CARD_W = 580;

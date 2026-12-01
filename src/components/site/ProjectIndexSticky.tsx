@@ -2,6 +2,7 @@
 
 import { GithubIcon } from "@/components/icons/BrandIcons";
 import {
+  ANCHOR_SHIFT,
   BASE_WIDTH,
   CARD_H,
   CARD_W,
@@ -125,9 +126,13 @@ export function ProjectIndexSticky({
       return plateau(raw);
     };
 
+    // Skala mengikuti lebar KONTEN, bukan layar: di atas 1440 px kontainer
+    // teks berhenti melebar (max-w 1400), jadi heliks yang ikut membesar akan
+    // bergeser keluar dari kolomnya dan kartu depan menimpa daftar nama.
     const readScale = () => {
       const stage = stageRef.current;
-      scale = (stage?.clientWidth || BASE_WIDTH) / BASE_WIDTH;
+      scale =
+        Math.min(stage?.clientWidth || BASE_WIDTH, BASE_WIDTH) / BASE_WIDTH;
       stage?.style.setProperty("--hx", String(scale));
     };
 
@@ -251,7 +256,10 @@ export function ProjectIndexSticky({
           className="absolute inset-0 z-0"
           style={{
             perspective: `calc(${PERSPECTIVE}px * var(--hx, 1))`,
-            perspectiveOrigin: "53% 50%",
+            // Pusat heliks = 3% kanan dari tengah panggung selebar 1440,
+            // ditambatkan ke tengah halaman supaya di layar lebar posisinya
+            // tetap sejajar dengan kontainer teks.
+            perspectiveOrigin: `calc(50% + ${ANCHOR_SHIFT}px * var(--hx, 1)) 50%`,
           }}
         >
           {items.map((item, i) => (
@@ -261,9 +269,10 @@ export function ProjectIndexSticky({
                 cards.current[i] = el;
               }}
               data-card={i}
-              className="absolute top-1/2 left-[53%] will-change-transform"
+              className="absolute top-1/2 will-change-transform"
               style={{
                 ...cardSize,
+                left: `calc(50% + ${ANCHOR_SHIFT}px * var(--hx, 1))`,
                 visibility: Math.abs(i - active) > 3.5 ? "hidden" : undefined,
               }}
             >
