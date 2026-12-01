@@ -15,31 +15,45 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-/** IntersectionObserver tiruan: test memicu penanda mana yang dilintasi. */
-let lintasi: (step: number) => void = () => {};
+/**
+ * Guliran tiruan: kontainer heliks setinggi 900 + 5 × 450 px di layar 900 px
+ * (450 px per proyek). `gulirKe(k)` menaruh puncaknya k proyek di atas layar,
+ * memicu `scroll`, lalu menjalankan bingkai rAF (pewaktu palsu) sampai
+ * kemajuan visual yang dihaluskan tiba.
+ */
+let puncak = 0;
 beforeEach(() => {
-  class IO {
-    private els: Element[] = [];
-    constructor(private cb: IntersectionObserverCallback) {
-      lintasi = (step) =>
-        this.cb(
-          this.els
-            .filter((el) => (el as HTMLElement).dataset.step === String(step))
-            .map(
-              (target) =>
-                ({ target, isIntersecting: true }) as IntersectionObserverEntry,
-            ),
-          this as unknown as IntersectionObserver,
-        );
-    }
-    observe(el: Element) {
-      this.els.push(el);
-    }
-    disconnect() {}
-  }
-  vi.stubGlobal("IntersectionObserver", IO);
+  vi.useFakeTimers();
+  vi.stubGlobal("innerHeight", 900);
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+    setTimeout(() => cb(performance.now()), 16),
+  );
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+  puncak = 0;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const top = this.dataset.testid === "helix-container" ? puncak : 0;
+      return { top, left: 0, width: 0, height: 0 } as DOMRect;
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return this.dataset.testid === "helix-container" ? 900 + 5 * 450 : 0;
+    },
+  );
 });
-afterEach(() => vi.unstubAllGlobals());
+function gulirKe(k: number) {
+  puncak = -k * 450;
+  act(() => {
+    window.dispatchEvent(new Event("scroll"));
+    vi.advanceTimersByTime(3000);
+  });
+}
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 function proyek(i: number, extra: Partial<Project> = {}): Project {
   return {
@@ -81,29 +95,52 @@ describe("ProjectIndex", () => {
     expect(links[2]).toHaveAttribute("href", "/projects/project-3");
   });
 
-  it("penghitung, keadaan aktif, penanda, dan meta mengikuti penanda guliran", () => {
-    render(<ProjectIndex projects={enam} label="Selected work" />);
+  it("penghitung, keadaan aktif, dan meta mengikuti posisi gulir (dengan jeda)", () => {
+    const { container } = render(
+      <ProjectIndex projects={enam} label="Selected work" />,
+    );
     const counter = screen.getByTestId("index-counter");
     expect(counter).toHaveAttribute("data-value", "01-06");
     expect(within(sticky()).getAllByRole("link")[0]).toHaveAttribute(
       "aria-current",
       "true",
     );
-    expect(screen.getByTestId("index-marker")).toBeInTheDocument();
 
-    act(() => lintasi(2));
+    gulirKe(2);
     expect(counter).toHaveAttribute("data-value", "03-06");
     const links = within(sticky()).getAllByRole("link");
     expect(links[2]).toHaveAttribute("aria-current", "true");
     expect(links[0]).not.toHaveAttribute("aria-current");
+
+    // Jeda: sedikit melewati proyek 3 (10% segmen), kemajuan tetap di 3.
+    gulirKe(2.1);
+    expect(counter).toHaveAttribute("data-value", "03-06");
+
     // Hanya meta proyek aktif yang dirender: satu "View case".
     const cases = screen.getAllByRole("link", { name: /View case/ });
     expect(cases).toHaveLength(1);
     expect(cases[0]).toHaveAccessibleName("View case: Project 3");
-    // Dek: tepat satu kartu di depan, sisanya kartu hantu.
-    expect(document.querySelectorAll('[data-deck="front"]')).toHaveLength(1);
-    expect(document.querySelector('[data-deck="-1"]')).not.toBeNull();
-    expect(document.querySelector('[data-deck="1"]')).not.toBeNull();
+
+    // Heliks: kartu depan tanpa blur dan tanpa rotasi; kartu jauh disembunyikan.
+    const kartu = (i: number) =>
+      container.querySelector<HTMLElement>(`[data-card="${i}"]`)!;
+    expect(kartu(2).style.transform).toContain("rotateY(0.00deg)");
+    expect(kartu(2).style.filter).toBe("");
+    expect(kartu(3).style.filter).toMatch(/blur/);
+    expect(kartu(3).style.transform).toContain("rotateY(30.00deg)");
+    expect(kartu(1).style.transform).toContain("rotateY(-30.00deg)");
+  });
+
+  it("kartu yang jauh dari depan tidak digambar", () => {
+    const banyak = Array.from({ length: 10 }, (_, i) => proyek(i + 1));
+    const { container } = render(
+      <ProjectIndex projects={banyak} label="Work" />,
+    );
+    gulirKe(0);
+    const k = (i: number) =>
+      container.querySelector<HTMLElement>(`[data-card="${i}"]`)!;
+    expect(k(3).style.visibility).toBe("visible");
+    expect(k(5).style.visibility).toBe("hidden");
   });
 
   it("fokus keyboard pada nama menggulir ke posisi proyek itu di indeks", () => {

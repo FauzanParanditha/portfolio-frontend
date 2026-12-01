@@ -1,7 +1,16 @@
 "use client";
 
 import { GithubIcon } from "@/components/icons/BrandIcons";
-import { useStickyStep } from "@/hooks/use-sticky-step";
+import {
+  BASE_WIDTH,
+  CARD_H,
+  CARD_W,
+  PERSPECTIVE,
+  cardPose,
+  lerpFactor,
+  listOpacity,
+  plateau,
+} from "@/lib/helix";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -9,9 +18,8 @@ import {
   type CSSProperties,
   type FocusEvent,
   type ReactNode,
-  type RefObject,
+  useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -33,33 +41,32 @@ export interface IndexItem {
 }
 
 /**
- * Jarak guliran per proyek. Setengah layar: cukup lama untuk membaca meta dan
- * melihat dek berpindah, tanpa membuat indeks terasa tak berujung.
+ * Jarak guliran per proyek. Setengah layar; seperempatnya adalah jeda (kartu
+ * diam di depan), sisanya perpindahan.
  */
-export const INDEX_STEP = "50svh";
+export const INDEX_STEP_SVH = 50;
+/** Faktor lerp per bingkai 60 fps: penghalusan visual, mirip guliran halus. */
+const SMOOTH = 0.12;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const EASE = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 
 /**
  * Indeks menempel /projects untuk layar lebar (lihat ProjectIndex untuk kapan
- * ia dipakai). Halaman digulir biasa; yang bergerak hanya isi panelnya:
+ * ia dipakai) — sampul berputar di HELIKS (lihat src/lib/helix.ts).
  *
- *   - Sampul sebagai DEK: proyek baru naik dan sedikit membesar ke depan,
- *     yang lama mundur menjadi kartu hantu di belakang. Kartu hantu
- *     (sebelum/sesudah) juga bergeser pelan mengikuti guliran — parallax dari
- *     variabel CSS `--f` (posisi di antara dua proyek, −0,5…0,5) yang ditulis
- *     pendengar `scroll` pasif, tanpa render ulang React.
- *   - Penghitung bergulir seperti odometer.
- *   - Nama besar muncul per kata dari bawah topeng; meta memudar masuk
- *     bertahap.
- *   - Penanda bara meluncur ke nama aktif di daftar.
+ * Guliran halaman tetap native; tidak ada yang dibajak. Satu kemajuan `p`
+ * (0…n−1) dihitung dari posisi gulir di dalam kontainer, dipetakan dengan
+ * jeda di sekitar tiap proyek, lalu DIHALUSKAN secara visual dengan lerp per
+ * requestAnimationFrame. Setiap bingkai hanya menulis `transform`, `opacity`,
+ * dan (untuk kartu yang terlihat) `filter` langsung ke DOM — React baru
+ * dirender ulang bila proyek di depan berganti (penghitung, nama, meta).
  *
- * Semua gerak memakai transform/opacity. Bila pengguna meminta gerak
- * dikurangi, tampilan ini tidak dipakai sama sekali (daftar biasa).
+ * Loop rAF hanya berjalan selama kemajuan visual belum sampai ke targetnya.
  *
- * Nama di kiri adalah TAUTAN SUNGGUHAN ke halaman detail proyek. Bila difokus
- * dengan keyboard, halaman digulir ke posisi proyek itu di indeks.
+ * Nama di kiri adalah TAUTAN SUNGGUHAN ke halaman detail. Daftarnya bergeser
+ * mengikuti `p` sehingga nama aktif selalu di posisi tegak yang sama. Bila
+ * nama difokus dengan keyboard, halaman digulir ke posisi proyek itu.
  */
 export function ProjectIndexSticky({
   items,
@@ -73,11 +80,145 @@ export function ProjectIndexSticky({
   label: string;
   cta?: { href: string; label: string };
 }) {
-  const { active, containerRef, containerStyle, markerProps, scrollToStep } =
-    useStickyStep(items.length, INDEX_STEP);
-  const panelRef = useRef<HTMLDivElement>(null);
-  useScrollFraction(containerRef, panelRef, items.length);
-  const current = items[active] ?? items[0];
+  const n = items.length;
+  const [active, setActive] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const shades = useRef<(HTMLDivElement | null)[]>([]);
+  const listRef = useRef<HTMLOListElement>(null);
+  const rows = useRef<(HTMLLIElement | null)[]>([]);
+
+  /** Jarak guliran satu proyek dalam px, dari tinggi kontainer yang dirender. */
+  const stepPx = useCallback(() => {
+    const box = containerRef.current;
+    if (!box || n < 2) return 0;
+    return Math.max(0, (box.offsetHeight - window.innerHeight) / (n - 1));
+  }, [n]);
+
+  useEffect(() => {
+    const raf =
+      typeof window.requestAnimationFrame === "function"
+        ? window.requestAnimationFrame.bind(window)
+        : (cb: FrameRequestCallback) =>
+            window.setTimeout(() => cb(performance.now()), 16);
+    const caf =
+      typeof window.cancelAnimationFrame === "function"
+        ? window.cancelAnimationFrame.bind(window)
+        : window.clearTimeout.bind(window);
+
+    let visual = 0;
+    let target = 0;
+    let scale = 1;
+    let frame = 0;
+    let last = 0;
+    let shown = -1;
+
+    const readTarget = () => {
+      const box = containerRef.current;
+      const step = stepPx();
+      if (!box || step <= 0) return 0;
+      const raw = Math.min(
+        n - 1,
+        Math.max(0, -box.getBoundingClientRect().top / step),
+      );
+      return plateau(raw);
+    };
+
+    const readScale = () => {
+      const stage = stageRef.current;
+      scale = (stage?.clientWidth || BASE_WIDTH) / BASE_WIDTH;
+      stage?.style.setProperty("--hx", String(scale));
+    };
+
+    /** Tulis pose semua kartu dan daftar untuk kemajuan visual `p`. */
+    const paint = (p: number) => {
+      for (let i = 0; i < n; i++) {
+        const el = cards.current[i];
+        if (!el) continue;
+        const pose = cardPose(i - p, scale);
+        if (!pose.visible) {
+          if (el.style.visibility !== "hidden") el.style.visibility = "hidden";
+          continue;
+        }
+        el.style.visibility = "visible";
+        el.style.transform = pose.transform;
+        el.style.opacity = pose.opacity.toFixed(3);
+        el.style.filter =
+          pose.blur > 0.2 ? `blur(${pose.blur.toFixed(2)}px)` : "";
+        el.style.zIndex = String(100 - Math.round(Math.abs(i - p) * 10));
+        const shade = shades.current[i];
+        if (shade) shade.style.opacity = pose.shade.toFixed(3);
+      }
+
+      // Daftar: nama aktif tetap di tengah tegak daftar.
+      const list = listRef.current;
+      if (list && rows.current[0]) {
+        const lo = Math.floor(p);
+        const hi = Math.min(n - 1, lo + 1);
+        const a = rows.current[lo];
+        const b = rows.current[hi];
+        if (a && b) {
+          const ca = a.offsetTop + a.offsetHeight / 2;
+          const cb = b.offsetTop + b.offsetHeight / 2;
+          const center = ca + (cb - ca) * (p - lo);
+          const anchor = (list.parentElement?.clientHeight ?? 0) / 2;
+          list.style.transform = `translate3d(0, ${(anchor - center).toFixed(1)}px, 0)`;
+        }
+        for (let i = 0; i < n; i++) {
+          const row = rows.current[i];
+          if (row) row.style.opacity = listOpacity(i - p).toFixed(3);
+        }
+      }
+
+      const front = Math.round(p);
+      if (front !== shown) {
+        shown = front;
+        setActive(front);
+      }
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      const dt = last ? now - last : 16.7;
+      last = now;
+      visual += (target - visual) * lerpFactor(SMOOTH, dt);
+      if (Math.abs(target - visual) < 0.0005) visual = target;
+      paint(visual);
+      if (visual !== target) frame = raf(tick);
+      else last = 0;
+    };
+
+    const onScroll = () => {
+      target = readTarget();
+      if (!frame) frame = raf(tick);
+    };
+    const onResize = () => {
+      readScale();
+      onScroll();
+    };
+
+    readScale();
+    // Muat pertama (atau kembali dengan Back ke tengah indeks): langsung di
+    // posisinya, tanpa berputar dari awal.
+    target = visual = readTarget();
+    paint(visual);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    return () => {
+      if (frame) caf(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [n, stepPx]);
+
+  /** Gulir (seketika) ke posisi proyek `i` — di tengah jedanya. */
+  const scrollToStep = (i: number) => {
+    const box = containerRef.current;
+    if (!box) return;
+    const top = box.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + i * stepPx(), behavior: "instant" });
+  };
 
   const onFocus = (i: number) => (e: FocusEvent<HTMLAnchorElement>) => {
     // Hanya fokus keyboard: klik tetikus juga memfokus tautan sesaat sebelum
@@ -85,214 +226,163 @@ export function ProjectIndexSticky({
     if (e.currentTarget.matches(":focus-visible")) scrollToStep(i);
   };
 
+  const current = items[active] ?? items[0];
+  const cardSize: CSSProperties = {
+    width: `calc(${CARD_W}px * var(--hx, 1))`,
+    height: `calc(${CARD_H}px * var(--hx, 1))`,
+    marginLeft: `calc(${-CARD_W / 2}px * var(--hx, 1))`,
+    marginTop: `calc(${-CARD_H / 2}px * var(--hx, 1))`,
+  };
+
   return (
-    <div ref={containerRef} className="relative" style={containerStyle}>
-      {items.map((item, i) => (
-        <div key={item.slug} {...markerProps(i)} />
-      ))}
-
-      <div
-        ref={panelRef}
-        className="sticky top-0 mx-auto grid h-svh w-full max-w-[1400px] grid-cols-12 grid-rows-[auto_minmax(0,1fr)_auto] gap-x-10 overflow-hidden px-14 pt-28 pb-10"
-      >
-        {/* Baris atas: judul + tautan, penghitung odometer. */}
-        <div className="relative z-20 col-span-5 row-start-1 self-start">
-          <h2 className="text-[clamp(2rem,3vw,3rem)] leading-none font-semibold tracking-[-0.045em]">
-            {label}
-          </h2>
-          {cta ? (
-            <Link
-              href={cta.href}
-              className="text-clay hover:text-ink focus-visible:outline-clay mt-3 inline-flex min-h-11 items-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              {cta.label}
-            </Link>
-          ) : null}
-        </div>
-        <p
+    <div
+      ref={containerRef}
+      className="relative"
+      style={{
+        height: `calc(100svh + ${Math.max(0, n - 1)} * ${INDEX_STEP_SVH}svh)`,
+      }}
+      data-testid="helix-container"
+    >
+      <div className="sticky top-0 h-svh w-full overflow-hidden">
+        {/* Panggung heliks, selebar layar, di belakang teks. */}
+        <div
+          ref={stageRef}
           aria-hidden="true"
-          data-testid="index-counter"
-          data-value={`${pad(active + 1)}-${pad(items.length)}`}
-          className="text-ink/15 col-span-7 col-start-6 row-start-1 flex items-center justify-end self-start text-[clamp(4.5rem,8.5vw,8.5rem)] leading-none font-light tracking-[-0.06em] tabular-nums"
+          className="absolute inset-0 z-0"
+          style={{
+            perspective: `calc(${PERSPECTIVE}px * var(--hx, 1))`,
+            perspectiveOrigin: "53% 50%",
+          }}
         >
-          <Odometer value={pad(active + 1)} />
-          <span className="mx-[0.18em] inline-block h-[0.06em] w-[0.9em] bg-current" />
-          <span>{pad(items.length)}</span>
-        </p>
-
-        {/* Kiri: daftar nama — tautan ke detail proyek — dengan penanda bara
-            yang meluncur ke baris aktif. */}
-        <ActiveList
-          items={items}
-          active={active}
-          label={label}
-          onFocus={onFocus}
-        />
-
-        {/* Tengah: dek sampul. */}
-        <div className="relative z-10 col-span-6 col-start-4 row-start-2 h-full max-h-[48svh] min-h-0 self-center">
           {items.map((item, i) => (
-            <DeckCard
+            <div
               key={item.slug}
-              href={`/projects/${item.slug}`}
-              offset={i - active}
+              ref={(el) => {
+                cards.current[i] = el;
+              }}
+              data-card={i}
+              className="absolute top-1/2 left-[53%] will-change-transform"
+              style={{
+                ...cardSize,
+                visibility: Math.abs(i - active) > 3.5 ? "hidden" : undefined,
+              }}
             >
-              {covers[i]}
-            </DeckCard>
+              <Link
+                href={`/projects/${item.slug}`}
+                // Pintasan tetikus saja; tautan yang sama sudah ada di daftar.
+                tabIndex={-1}
+                aria-hidden="true"
+                className={cn(
+                  "group absolute inset-0 overflow-hidden rounded-[1.5rem] shadow-[0_40px_80px_-40px_rgba(80,30,5,0.45)]",
+                  i === active ? "pointer-events-auto" : "pointer-events-none",
+                )}
+              >
+                <div
+                  className={cn(
+                    "absolute inset-0 transition-transform duration-700 group-hover:scale-[1.03]",
+                    EASE,
+                  )}
+                >
+                  {covers[i]}
+                </div>
+                <div
+                  ref={(el) => {
+                    shades.current[i] = el;
+                  }}
+                  className="bg-ink pointer-events-none absolute inset-0 opacity-0"
+                />
+              </Link>
+            </div>
           ))}
         </div>
 
-        {/* Bawah kiri: nama proyek aktif, per kata dari bawah topeng. Hiasan —
-            namanya sudah dibaca di daftar. Tinggi tetap dua baris supaya
-            dek di atasnya tidak berubah ukuran. */}
-        <div
-          aria-hidden="true"
-          className="relative z-20 col-span-9 row-start-3 flex h-[1.9em] items-end self-end text-[clamp(3rem,5vw,5.25rem)]"
-        >
+        {/* Teks di atas panggung. Kontainer tidak menangkap tetikus, supaya
+            kartu depan tetap bisa diklik; anak interaktif menyalakannya lagi. */}
+        <div className="pointer-events-none relative z-10 mx-auto grid h-full w-full max-w-[1400px] grid-cols-12 grid-rows-[auto_minmax(0,1fr)_auto] gap-x-10 px-14 pt-28 pb-10">
+          <div className="pointer-events-auto col-span-5 row-start-1 self-start">
+            <h2 className="text-[clamp(2rem,3vw,3rem)] leading-none font-semibold tracking-[-0.045em]">
+              {label}
+            </h2>
+            {cta ? (
+              <Link
+                href={cta.href}
+                className="text-clay hover:text-ink focus-visible:outline-clay mt-3 inline-flex min-h-11 items-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                {cta.label}
+              </Link>
+            ) : null}
+          </div>
           <p
-            key={current.slug}
-            className="line-clamp-2 leading-[0.92] font-semibold tracking-[-0.05em]"
+            aria-hidden="true"
+            data-testid="index-counter"
+            data-value={`${pad(active + 1)}-${pad(n)}`}
+            className="text-ink/15 col-span-7 col-start-6 row-start-1 flex items-center justify-end self-start text-[clamp(4.5rem,8.5vw,8.5rem)] leading-none font-light tracking-[-0.06em] tabular-nums"
           >
-            {current.title.split(" ").map((word, i) => (
-              <span key={i}>
-                <span className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom">
-                  <span
-                    className="index-word inline-block"
-                    style={{ animationDelay: `${i * 55}ms` }}
-                  >
-                    {word}
-                  </span>
-                </span>{" "}
-              </span>
-            ))}
+            <Odometer value={pad(active + 1)} />
+            <span className="mx-[0.18em] inline-block h-[0.06em] w-[0.9em] bg-current" />
+            <span>{pad(n)}</span>
           </p>
-        </div>
 
-        {/* Kanan: meta proyek aktif, memudar masuk bertahap. Hanya proyek
-            aktif yang dirender, jadi hanya satu "View case" yang bisa
-            difokus. */}
-        <div
-          key={current.slug}
-          className="relative z-20 col-span-3 col-start-10 row-span-2 row-start-2 self-end"
-        >
-          <Meta item={current} />
-        </div>
+          {/* Kiri: daftar nama — tautan ke detail proyek. Daftar bergeser
+              sehingga nama aktif selalu di tengah; tepi atas/bawah memudar. */}
+          <nav
+            aria-label={`${label}: projects`}
+            className="pointer-events-auto relative col-span-3 row-start-2 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]"
+          >
+            <span
+              aria-hidden="true"
+              className="bg-ember absolute top-1/2 left-0 z-10 h-5 w-[3px] -translate-y-1/2 rounded-full shadow-[0_0_12px_rgba(255,90,31,0.6)]"
+            />
+            <ol ref={listRef} className="will-change-transform">
+              {items.map((item, i) => (
+                <li
+                  key={item.slug}
+                  ref={(el) => {
+                    rows.current[i] = el;
+                  }}
+                >
+                  <Link
+                    href={`/projects/${item.slug}`}
+                    aria-current={i === active ? "true" : undefined}
+                    onFocus={onFocus(i)}
+                    className={cn(
+                      "focus-visible:outline-clay flex min-h-9 items-center rounded-lg py-1 pl-5 text-[15px] leading-tight transition-colors duration-300 focus-visible:outline-2",
+                      i === active ? "text-ink font-semibold" : "text-ink",
+                    )}
+                  >
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </nav>
 
-        {/* Garis kemajuan tipis di tepi bawah panel. */}
-        <div
-          aria-hidden="true"
-          className="bg-ink/10 absolute inset-x-14 bottom-6 h-px"
-        >
+          {/* Bawah kiri: nama proyek aktif. Hiasan — namanya sudah dibaca di
+              daftar. Berganti dengan blur dan pudar singkat; tinggi tetap dua
+              baris supaya tidak menggeser apa pun. */}
           <div
-            className={cn(
-              "bg-ember h-full origin-left transition-transform duration-700",
-              EASE,
-            )}
-            style={{ transform: `scaleX(${(active + 1) / items.length})` }}
-          />
+            aria-hidden="true"
+            className="col-span-8 row-start-3 flex h-[1.9em] items-end self-end text-[clamp(3rem,5vw,5.25rem)]"
+          >
+            <p
+              key={current.slug}
+              className="index-swap line-clamp-2 leading-[0.92] font-semibold tracking-[-0.05em] text-balance"
+            >
+              {current.title}
+            </p>
+          </div>
+
+          {/* Kanan: meta proyek aktif. Hanya proyek aktif yang dirender, jadi
+              hanya satu "View case" yang bisa difokus. Latar krem tipis supaya
+              tetap terbaca di atas kartu yang lewat. */}
+          <div
+            key={current.slug}
+            className="bg-cream/75 pointer-events-auto col-span-3 col-start-10 row-span-2 row-start-2 self-end rounded-[1.25rem] p-4 backdrop-blur-md"
+          >
+            <Meta item={current} />
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-/**
- * Tulis `--f` (posisi di antara dua proyek, −0,5…0,5) ke panel tiap bingkai
- * guliran. Hanya gaya yang berubah; React tidak dirender ulang.
- */
-function useScrollFraction(
-  containerRef: RefObject<HTMLDivElement | null>,
-  panelRef: RefObject<HTMLDivElement | null>,
-  count: number,
-) {
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const box = containerRef.current;
-      const panel = panelRef.current;
-      if (!box || !panel || count < 2) return;
-      const step = (box.offsetHeight - window.innerHeight) / (count - 1);
-      if (step <= 0) return;
-      const p = Math.min(
-        count - 1,
-        Math.max(0, -box.getBoundingClientRect().top / step),
-      );
-      panel.style.setProperty("--f", (p - Math.round(p)).toFixed(3));
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [containerRef, panelRef, count]);
-}
-
-/**
- * Satu kartu dek. Posisi diskret (depan/hantu) berpindah dengan transisi;
- * parallax kontinu (`--f`) dipasang di pembungkus terpisah tanpa transisi,
- * supaya keduanya tidak saling memperlambat.
- */
-function DeckCard({
-  offset,
-  href,
-  children,
-}: {
-  offset: number;
-  href: string;
-  children: ReactNode;
-}) {
-  // Kartu di belakang naik sedikit tiap lapis; kartu berikutnya menunggu di
-  // kanan, di atas meta (tidak menimpa teksnya). Kecepatan parallax berbeda
-  // per lapis = kesan kedalaman.
-  const state =
-    offset === 0
-      ? "z-30 translate-y-0 scale-100 opacity-100 shadow-[0_40px_80px_-40px_rgba(80,30,5,0.5)]"
-      : offset === -1
-        ? "z-20 -translate-y-[13%] scale-[0.86] opacity-45 brightness-75 pointer-events-none"
-        : offset === -2
-          ? "z-10 -translate-y-[23%] scale-[0.74] opacity-20 brightness-60 pointer-events-none"
-          : offset === 1
-            ? "z-0 translate-x-[64%] -translate-y-[10%] scale-[0.46] opacity-25 blur-[2px] pointer-events-none"
-            : offset < 0
-              ? "z-0 -translate-y-[30%] scale-[0.66] opacity-0 pointer-events-none"
-              : "z-0 translate-x-[80%] translate-y-[10%] scale-[0.36] opacity-0 pointer-events-none";
-  const parallax: CSSProperties | undefined =
-    offset === 0
-      ? undefined
-      : {
-          transform: `translate3d(0, calc(var(--f, 0) * ${offset < 0 ? -70 : 90}px), 0)`,
-        };
-
-  return (
-    <div className="absolute inset-0" style={parallax}>
-      <Link
-        href={href}
-        // Pintasan tetikus saja; tautan yang sama sudah ada di daftar.
-        tabIndex={-1}
-        aria-hidden="true"
-        data-deck={offset === 0 ? "front" : offset}
-        className={cn(
-          "group absolute inset-0 overflow-hidden rounded-[1.75rem] transition-[opacity,transform,filter] duration-[900ms] will-change-transform",
-          EASE,
-          state,
-        )}
-      >
-        <div
-          className={cn(
-            "absolute inset-0 transition-transform duration-700 group-hover:scale-[1.03]",
-            EASE,
-          )}
-        >
-          {children}
-        </div>
-      </Link>
     </div>
   );
 }
@@ -325,73 +415,6 @@ function Odometer({ value }: { value: string }) {
   );
 }
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-
-/** Daftar nama + penanda bara yang meluncur ke baris aktif. */
-function ActiveList({
-  items,
-  active,
-  label,
-  onFocus,
-}: {
-  items: IndexItem[];
-  active: number;
-  label: string;
-  onFocus: (i: number) => (e: FocusEvent<HTMLAnchorElement>) => void;
-}) {
-  const links = useRef<(HTMLAnchorElement | null)[]>([]);
-  const [marker, setMarker] = useState({ top: 0, height: 0 });
-
-  // Diukur dari baris sungguhan: nama panjang bisa terbungkus dua baris.
-  useLayoutEffect(() => {
-    const el = links.current[active];
-    if (el) setMarker({ top: el.offsetTop, height: el.offsetHeight });
-  }, [active, items.length]);
-
-  return (
-    <nav
-      aria-label={`${label}: projects`}
-      className="relative z-20 col-span-3 row-start-2 self-center"
-    >
-      <span
-        aria-hidden="true"
-        data-testid="index-marker"
-        className={cn(
-          "absolute top-0 -left-5 flex w-3 items-center transition-[transform,height] duration-500",
-          EASE,
-        )}
-        style={{
-          transform: `translateY(${marker.top}px)`,
-          height: marker.height,
-        }}
-      >
-        <span className="bg-ember h-[60%] w-[3px] rounded-full shadow-[0_0_12px_rgba(255,90,31,0.6)]" />
-      </span>
-      <ol className="relative flex flex-col">
-        {items.map((item, i) => (
-          <li key={item.slug}>
-            <Link
-              ref={(el) => {
-                links.current[i] = el;
-              }}
-              href={`/projects/${item.slug}`}
-              aria-current={i === active ? "true" : undefined}
-              onFocus={onFocus(i)}
-              className={cn(
-                "focus-visible:outline-clay -mx-2 flex min-h-9 items-center rounded-lg px-2 text-[15px] leading-tight transition-[color,transform] duration-500 focus-visible:outline-2",
-                EASE,
-                i === active
-                  ? "text-ink translate-x-1 font-semibold"
-                  : "text-ink/35 hover:text-ink/70",
-              )}
-            >
-              {item.title}
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
 
 /** Meta proyek aktif; tiap baris memudar masuk dengan jeda bertahap. */
 function Meta({ item }: { item: IndexItem }) {
