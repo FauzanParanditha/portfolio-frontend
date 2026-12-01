@@ -108,7 +108,17 @@ export default function RootLayout({
     // sebelum React hidrasi, sehingga atribut di klien memang sengaja berbeda
     // dari yang dirender server. Cakupannya satu tingkat, jadi ketidakcocokan
     // sungguhan di dalam pohon tetap dilaporkan.
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    // Kelas variabel next/font dipasang di <html>, bukan <body>: token
+    // `@theme` di globals.css (`--font-sans`, `--font-mono`, `--font-display`)
+    // dihitung di :root, jadi variabel yang dirujuknya harus sudah ada di
+    // sana. Di <body> ia tidak terlihat dari :root dan semua teks jatuh ke
+    // huruf sistem.
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* `data-theme`: tema terang/gelap area kerja (/admin, /auth),
             dipasang SEBELUM paint supaya pengguna tema terang tidak melihat
@@ -122,9 +132,7 @@ export default function RootLayout({
             pernah disisipkan React (yang tidak akan mengeksekusinya). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} antialiased`}
-      >
+      <body className="antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -750,17 +750,6 @@
    Playground API di hero (ApiPlayground) dan diagram alur (BackendFlow).
    -------------------------------------------------------------------------- */
 @layer utilities {
-  /* Huruf kode untuk playground API. Sengaja tidak memakai `font-mono`:
-     token tema itu (`--font-mono: var(--font-geist-mono), …`) dihitung di
-     :root, padahal variabel next/font dipasang di <body> — di :root ia belum
-     ada, sehingga `font-mono` jatuh ke huruf sistem. Di sini variabelnya
-     dibaca di elemen itu sendiri, tempat ia sudah diwarisi dari <body>. */
-  .font-code {
-    font-family:
-      var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo,
-      monospace;
-  }
-
   /* Baris pil yang bisa digeser menyamping (playground di hero): tepinya
      memudar supaya jelas masih ada pilihan di luar bidang. */
   .scroll-fade {

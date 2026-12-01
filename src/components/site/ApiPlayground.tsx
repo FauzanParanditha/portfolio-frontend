@@ -270,13 +270,13 @@ export function ApiPlayground({
     >
       {/* Baris permintaan: URL lengkap yang akan dikirim + Send. */}
       <div className="flex items-center gap-3 py-3 pr-3 pl-5">
-        <span className="bg-ember text-ink font-code shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em]">
+        <span className="bg-ember text-ink shrink-0 rounded-full px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.08em]">
           GET
         </span>
         <output
           htmlFor={`${id}-endpoint ${id}-params`}
           aria-label="Request URL"
-          className="text-cream/85 font-code min-w-0 flex-1 text-[12.5px] leading-snug break-words"
+          className="text-cream/85 min-w-0 flex-1 font-mono text-[12.5px] leading-snug break-words"
         >
           {shownBase}
           <span className="text-cream">
@@ -349,14 +349,14 @@ export function ApiPlayground({
             <ProjectFilters id={id} state={state} tags={tags} update={update} />
           ) : state.endpoint === "project" ? (
             <label className="flex min-h-11 items-center gap-3">
-              <span className="text-dust font-code shrink-0 text-[12px]">
+              <span className="text-dust shrink-0 font-mono text-[12px]">
                 slug
               </span>
               <span className="relative min-w-0 flex-1">
                 <select
                   value={state.slug}
                   onChange={(e) => update({ slug: e.target.value })}
-                  className="focus-visible:outline-ember text-cream font-code h-11 w-full appearance-none rounded-full border border-white/15 bg-white/[0.05] pr-10 pl-4 text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="focus-visible:outline-ember text-cream h-11 w-full appearance-none rounded-full border border-white/15 bg-white/[0.05] pr-10 pl-4 font-mono text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   {projects.map((p) => (
                     <option key={p.slug} value={p.slug} className="bg-ink">
@@ -451,13 +451,13 @@ function ProjectFilters({
           >
             <span className="bg-cream absolute top-1 left-1 size-6 rounded-full shadow transition-transform duration-300 motion-reduce:transition-none" />
           </span>
-          <span className="font-code text-[12px]">featured</span>
+          <span className="font-mono text-[12px]">featured</span>
         </label>
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Search (q)</span>
           <span
             aria-hidden="true"
-            className="text-dust font-code pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[12px]"
+            className="text-dust pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 font-mono text-[12px]"
           >
             q=
           </span>
@@ -468,7 +468,7 @@ function ProjectFilters({
             maxLength={60}
             placeholder="payment"
             autoComplete="off"
-            className="placeholder:text-cream/30 focus-visible:outline-ember text-cream font-code h-11 w-full rounded-full border border-white/15 bg-white/[0.05] pr-4 pl-10 text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="placeholder:text-cream/30 focus-visible:outline-ember text-cream h-11 w-full rounded-full border border-white/15 bg-white/[0.05] pr-4 pl-10 font-mono text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2"
           />
         </label>
       </div>
@@ -527,7 +527,7 @@ function Choice({
       <span
         className={cn(
           "peer-focus-visible:outline-ember flex min-h-11 items-center rounded-full border px-3.5 whitespace-nowrap transition-colors duration-300 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 motion-reduce:transition-none",
-          mono ? "font-code text-[12px]" : "text-[13px] font-medium",
+          mono ? "font-mono text-[12px]" : "text-[13px] font-medium",
           checked
             ? "bg-cream text-ink border-cream"
             : "text-cream/75 hover:border-cream/40 hover:text-cream border-white/15 bg-white/[0.03]",
@@ -560,7 +560,7 @@ function ResponseView({
 
   return (
     <div className="border-t border-white/[0.08]">
-      <div className="font-code flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-[11.5px]">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 font-mono text-[11.5px]">
         {result ? <StatusPill result={result} /> : null}
         {result ? (
           <Meta result={result} />
@@ -595,7 +595,7 @@ function ResponseView({
             </p>
           ) : null}
           {lines ? (
-            <div className="font-code">
+            <div className="font-mono">
               {lines.map((line, i) => (
                 <span
                   key={i}
@@ -690,7 +690,7 @@ function Notice({ result, shownBase }: { result: Result; shownBase: string }) {
         : "Empty response body.";
   return (
     <p className="text-dust pt-2 text-sm leading-relaxed">
-      <span className="text-cream/80 font-code">{`GET ${shownBase}${result.path}`}</span>
+      <span className="text-cream/80 font-mono">{`GET ${shownBase}${result.path}`}</span>
       <br />
       {text}
     </p>
