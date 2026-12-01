@@ -811,3 +811,115 @@
     opacity: 0;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Indeks /projects (ProjectIndexSticky): nama per kata dari bawah topeng,
+   meta memudar masuk bertahap. Jedanya disetel inline. Tampilan menempel ini
+   tidak dipakai sama sekali bila gerak dikurangi; aturan di bawah hanya
+   jaring pengaman.
+   -------------------------------------------------------------------------- */
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .index-word {
+      animation: index-word 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .index-meta {
+      animation: index-meta 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+}
+
+@keyframes index-word {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes index-meta {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Parallax berlapis "How I build" (ProcessSteps) — scroll-driven animations
+   CSS, tanpa JavaScript. Tiap blok `.process-step` punya view timeline
+   `--step`; lapisan di dalamnya bergeser sepanjang blok melintasi layar:
+
+     .px-glow   cahaya bara      paling lambat (ikut turun paling jauh)
+     .px-num    nomor bergaris   lambat
+     .px-card   kartu visual     hampir sekecepatan guliran
+     .px-inner  isi panel kartu  ±, menurut --k
+     .px-chip   chip deliverable paling cepat, bertahap menurut --i
+
+   Hanya transform dan opacity. Peramban tanpa `animation-timeline`, dan
+   pengguna yang meminta gerak dikurangi, mendapat tampilan diam.
+   -------------------------------------------------------------------------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .process-step {
+      view-timeline: --step block;
+    }
+    .px {
+      animation: px-shift linear both;
+      animation-timeline: --step;
+      animation-range: cover 0% cover 100%;
+    }
+    .px-glow {
+      --px-from: -160px;
+      --px-to: 160px;
+    }
+    .px-num {
+      --px-from: -90px;
+      --px-to: 110px;
+    }
+    .px-card {
+      --px-from: -18px;
+      --px-to: 18px;
+    }
+    .px-inner {
+      --px-from: calc(var(--k, 0) * 10px);
+      --px-to: calc(var(--k, 0) * -10px);
+    }
+    /* Semua chip bergeser SAMA jauh (chip yang terbungkus ke baris berikut
+       tidak menimpa baris di atasnya); bertahapnya lewat titik mulai yang
+       mundur menurut --i. */
+    .px-chip {
+      --px-from: 64px;
+      --px-to: -36px;
+      animation-name: px-chip;
+      animation-range: entry calc(8% + var(--i, 0) * 7%) cover 72%;
+    }
+  }
+}
+
+@keyframes px-shift {
+  from {
+    transform: translate3d(0, var(--px-from, 0), 0);
+  }
+  to {
+    transform: translate3d(0, var(--px-to, 0), 0);
+  }
+}
+
+@keyframes px-chip {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--px-from, 0), 0);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, var(--px-to, 0), 0);
+  }
+}

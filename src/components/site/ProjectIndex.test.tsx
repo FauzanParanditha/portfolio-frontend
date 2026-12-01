@@ -81,32 +81,29 @@ describe("ProjectIndex", () => {
     expect(links[2]).toHaveAttribute("href", "/projects/project-3");
   });
 
-  it("penghitung dan keadaan aktif mengikuti penanda yang dilintasi", () => {
-    const { container } = render(
-      <ProjectIndex projects={enam} label="Selected work" />,
-    );
-    const counter = () =>
-      container
-        .querySelector("p.tabular-nums")!
-        .textContent?.replace(/\s/g, "");
-    expect(counter()).toBe("0106");
+  it("penghitung, keadaan aktif, penanda, dan meta mengikuti penanda guliran", () => {
+    render(<ProjectIndex projects={enam} label="Selected work" />);
+    const counter = screen.getByTestId("index-counter");
+    expect(counter).toHaveAttribute("data-value", "01-06");
     expect(within(sticky()).getAllByRole("link")[0]).toHaveAttribute(
       "aria-current",
       "true",
     );
+    expect(screen.getByTestId("index-marker")).toBeInTheDocument();
 
     act(() => lintasi(2));
-    expect(counter()).toBe("0306");
+    expect(counter).toHaveAttribute("data-value", "03-06");
     const links = within(sticky()).getAllByRole("link");
     expect(links[2]).toHaveAttribute("aria-current", "true");
     expect(links[0]).not.toHaveAttribute("aria-current");
-    // Meta: hanya blok proyek aktif yang terlihat; yang lain `invisible`
-    // (keluar dari urutan fokus dan pohon aksesibilitas di peramban).
-    const cases = screen
-      .getAllByRole("link", { name: /View case/ })
-      .filter((a) => !a.closest(".invisible"));
+    // Hanya meta proyek aktif yang dirender: satu "View case".
+    const cases = screen.getAllByRole("link", { name: /View case/ });
     expect(cases).toHaveLength(1);
     expect(cases[0]).toHaveAccessibleName("View case: Project 3");
+    // Dek: tepat satu kartu di depan, sisanya kartu hantu.
+    expect(document.querySelectorAll('[data-deck="front"]')).toHaveLength(1);
+    expect(document.querySelector('[data-deck="-1"]')).not.toBeNull();
+    expect(document.querySelector('[data-deck="1"]')).not.toBeNull();
   });
 
   it("fokus keyboard pada nama menggulir ke posisi proyek itu di indeks", () => {

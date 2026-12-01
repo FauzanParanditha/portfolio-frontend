@@ -1,9 +1,12 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProcessSteps } from "@/components/site/ProcessSteps";
 import { BACKEND_REPO_URL, PROCESS_STEPS } from "@/content/process";
 
+/** IntersectionObserver tiruan: test memilih blok yang melintasi tengah layar. */
 let lintasi: (step: number) => void = () => {};
 beforeEach(() => {
   class IO {
@@ -12,7 +15,9 @@ beforeEach(() => {
       lintasi = (step) =>
         this.cb(
           this.els
-            .filter((el) => (el as HTMLElement).dataset.step === String(step))
+            .filter(
+              (el) => el.getAttribute("data-process-step") === String(step),
+            )
             .map(
               (target) =>
                 ({ target, isIntersecting: true }) as IntersectionObserverEntry,
@@ -30,7 +35,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ProcessSteps", () => {
-  it("empat langkah: Model → Contract → Build & test → Ship", () => {
+  it("empat langkah: Model → Contract → Build & test → Ship, masing-masing bersumber", () => {
     expect(PROCESS_STEPS.map((s) => s.label)).toEqual([
       "Model",
       "Contract",
@@ -39,66 +44,73 @@ describe("ProcessSteps", () => {
     ]);
     for (const step of PROCESS_STEPS) {
       expect(step.deliverables.length).toBeGreaterThan(0);
-      // Setiap langkah mencatat sumber faktanya di repo backend.
       expect(step.sources.length).toBeGreaterThan(0);
     }
   });
 
-  it("panel menempel: penghitung, tombol langkah, dan daftar lengkap untuk pembaca layar", () => {
-    const { container } = render(<ProcessSteps />);
-    const nav = screen.getByRole("navigation", { name: "Process steps" });
-    const buttons = within(nav).getAllByRole("button");
-    expect(buttons).toHaveLength(4);
-    expect(buttons[0]).toHaveAttribute("aria-current", "step");
-
-    const counter = () =>
-      container
-        .querySelector("p.tabular-nums")!
-        .textContent?.replace(/\s/g, "");
-    expect(counter()).toBe("14");
-    act(() => lintasi(2));
-    expect(counter()).toBe("34");
-    expect(buttons[2]).toHaveAttribute("aria-current", "step");
-
-    // sr-only: keempat langkah lengkap, berurutan.
-    const srList = container.querySelector("ol.sr-only")!;
-    const headings = within(srList as HTMLElement).getAllByRole("heading");
-    expect(headings.map((h) => h.textContent)).toEqual(
-      PROCESS_STEPS.map((s, i) => `Step ${i + 1} of 4, ${s.label}: ${s.title}`),
-    );
-  });
-
-  it("tombol langkah menggulir ke langkah itu", () => {
-    const scrollTo = vi.fn();
-    vi.stubGlobal("scrollTo", scrollTo);
+  it("empat blok berurutan dengan judul, isi, dan deliverable", () => {
     render(<ProcessSteps />);
-    fireEvent.click(screen.getByRole("button", { name: /Ship/ }));
-    expect(scrollTo).toHaveBeenCalledWith(
-      expect.objectContaining({ behavior: "instant" }),
-    );
-  });
-
-  it("gerak dikurangi dan layar kecil: empat blok bertumpuk biasa, dipilih dengan CSS", () => {
-    const { container } = render(<ProcessSteps />);
-    const [stickyWrap, listWrap] = container.querySelectorAll("section > div");
-    expect(stickyWrap).toHaveClass("hidden", "lg:motion-safe:block");
-    expect(listWrap).toHaveClass("lg:motion-safe:hidden");
-    const blocks = within(listWrap as HTMLElement).getAllByRole("heading", {
-      level: 3,
-    });
-    expect(blocks.map((h) => h.textContent)).toEqual(
+    const titles = screen.getAllByRole("heading", { level: 3 });
+    expect(titles.map((h) => h.textContent)).toEqual(
       PROCESS_STEPS.map((s) => s.title),
     );
-    expect(listWrap.querySelector("[data-step]")).toBeNull();
+    const lists = screen.getAllByRole("list", { name: "Deliverables" });
+    expect(lists).toHaveLength(4);
+    expect(
+      within(lists[3]).getByText("update.sh --rollback"),
+    ).toBeInTheDocument();
+  });
+
+  it("bilah kemajuan: langkah aktif mengikuti blok di tengah layar", () => {
+    render(<ProcessSteps />);
+    const nav = screen.getByRole("navigation", { name: "Process steps" });
+    const links = within(nav).getAllByRole("link");
+    expect(links).toHaveLength(4);
+    expect(links[0]).toHaveAttribute("aria-current", "step");
+    expect(links[2]).toHaveAttribute("href", "#process-step-2");
+
+    act(() => lintasi(2));
+    expect(links[2]).toHaveAttribute("aria-current", "step");
+    expect(screen.getByTestId("process-counter").textContent).toMatch(
+      /03 — 04/,
+    );
+  });
+
+  it("lapisan parallax ada di tiap blok: cahaya, nomor bergaris luar, kartu, chip", () => {
+    const { container } = render(<ProcessSteps />);
+    const blocks = container.querySelectorAll(".process-step");
+    expect(blocks).toHaveLength(4);
+    blocks.forEach((block, i) => {
+      expect(block.querySelector(".px-glow")).not.toBeNull();
+      expect(block.querySelector(".px-num")?.textContent).toBe(`0${i + 1}`);
+      expect(block.querySelector(".px-card")).not.toBeNull();
+      expect(block.querySelectorAll(".px-chip").length).toBe(
+        PROCESS_STEPS[i].deliverables.length,
+      );
+    });
+  });
+
+  it("parallax hanya bila didukung dan gerak tidak dikurangi; selain itu diam", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/app/globals.css"),
+      "utf8",
+    );
+    // Satu-satunya tempat timeline dan lapisan parallax dipasang: di dalam
+    // @supports (animation-timeline) + prefers-reduced-motion: no-preference.
+    const mulai = css.indexOf(
+      "@supports (animation-timeline: view()) {\n  @media (prefers-reduced-motion: no-preference) {\n    .process-step {",
+    );
+    expect(mulai).toBeGreaterThan(0);
+    for (const kelas of [".px {", ".px-glow {", ".px-num {", ".px-chip {"]) {
+      expect(css.indexOf(kelas)).toBeGreaterThan(mulai);
+    }
+    expect(css.match(/view-timeline: --step/g)).toHaveLength(1);
   });
 
   it("menautkan repo backend publik", () => {
     render(<ProcessSteps />);
-    for (const a of screen.getAllByRole("link", {
-      name: /backend on GitHub/,
-    })) {
-      expect(a).toHaveAttribute("href", BACKEND_REPO_URL);
-      expect(a).toHaveAttribute("rel", expect.stringContaining("noopener"));
-    }
+    const a = screen.getByRole("link", { name: /backend on GitHub/ });
+    expect(a).toHaveAttribute("href", BACKEND_REPO_URL);
+    expect(a).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 });
