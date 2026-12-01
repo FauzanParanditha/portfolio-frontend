@@ -18,9 +18,11 @@ import { useEffect, useState } from "react";
  * (disclosure, bukan modal: tanpa focus trap, Escape menutup).
  */
 const LINKS: { name: string; href: string; prefetch?: false }[] = [
-  { name: "Work", href: "/#work" },
+  // Satu pintu untuk karya: "Work" membuka indeks semua proyek. Bagian
+  // "Selected work" di beranda tetap ada, tapi tidak lagi punya tautan sendiri
+  // di navigasi supaya tidak ada dua menu yang menuju hal yang sama.
+  { name: "Work", href: "/projects" },
   { name: "Stack", href: "/#stack" },
-  { name: "Projects", href: "/projects" },
   { name: "Playground", href: "/playground", prefetch: false },
 ];
 

@@ -214,12 +214,17 @@ describe("SiteNav", () => {
     );
   });
 
-  it("tautan Projects bertanda halaman aktif di /projects dan halaman detailnya", () => {
+  it("Work dan Projects menjadi satu tautan: Work → /projects, aktif di halaman detail", () => {
     pathname.value = "/projects/payhub";
     render(<SiteNav />);
-    const current = screen
-      .getAllByRole("link", { name: "Projects" })
-      .filter((link) => link.getAttribute("aria-current") === "page");
+    const work = screen.getAllByRole("link", { name: "Work" });
+    work.forEach((link) => expect(link).toHaveAttribute("href", "/projects"));
+    expect(
+      screen.queryByRole("link", { name: "Projects" }),
+    ).not.toBeInTheDocument();
+    const current = work.filter(
+      (link) => link.getAttribute("aria-current") === "page",
+    );
     expect(current.length).toBeGreaterThan(0);
     pathname.value = "/";
   });
