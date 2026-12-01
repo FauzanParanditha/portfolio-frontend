@@ -4,7 +4,11 @@ import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ExperienceSection } from "@/components/ExperienceSection";
-import { monogram, ProjectCover } from "@/components/site/ProjectCover";
+import {
+  coverVariant,
+  monogram,
+  ProjectCover,
+} from "@/components/site/ProjectCover";
 import { SiteNav } from "@/components/site/SiteNav";
 import { StackAccordion } from "@/components/site/StackAccordion";
 import { StackMarquee } from "@/components/site/StackMarquee";
@@ -34,17 +38,56 @@ describe("ProjectCover", () => {
     sizes: "100vw",
   };
 
-  it("monogram diambil dari dua kata pertama yang berhuruf", () => {
-    expect(monogram("Payhub — Payment Aggregator")).toBe("PP");
-    expect(monogram(".id Registry Meeting 2026")).toBe("IR");
-    expect(monogram("PANDI SSO (OpenID Connect)")).toBe("PS");
-    expect(monogram("Bot")).toBe("B");
+  it("monogram diambil dari nama produk (sebelum — atau kurung)", () => {
+    expect(monogram("Payhub — Payment Aggregator")).toBe("Payhub");
+    expect(monogram("PPND Portal")).toBe("PPND");
+    expect(monogram(".id Registry Meeting 2026")).toBe("IRM");
+    expect(monogram("PANDI SSO (OpenID Connect)")).toBe("PSSO");
+    expect(monogram("Registry & Registrar Console")).toBe("RRC");
+    expect(monogram("Bot")).toBe("Bot");
+    expect(monogram("Supercalifragilistic")).toBe("Su");
+  });
+
+  it("monogram tiap proyek situs ini berbeda (dulu PPND Portal dan Payhub sama-sama PP)", () => {
+    const titles = [
+      "Developer Day Hackathon Platform",
+      "PPND Portal",
+      "Lomba Aksara Nusantara",
+      ".id Registry Meeting 2026",
+      "Payhub — Payment Aggregator",
+      "Registry & Registrar Console",
+      "Domain Monitoring Telegram Bot",
+      "Domain Monitoring Dashboard",
+      "PANDI Sekretaris AI",
+      "Registrar Payment Gateway",
+      "PANDI SSO (OpenID Connect)",
+      "PANDI Messaging — Notification Gateway",
+    ];
+    const marks = titles.map(monogram);
+    expect(new Set(marks).size).toBe(titles.length);
+  });
+
+  it("varian sampul tetap untuk satu slug, dan beragam antarproyek", () => {
+    const slugs = [
+      "developerday-hackathon",
+      "ppnd-portal",
+      "lomba-aksara-nusantara",
+      "id-registry-meeting-2026",
+      "payhub-payment-aggregator",
+      "registry-registrar-console",
+    ];
+    const v = slugs.map((s) => coverVariant(s, 4));
+    expect(coverVariant(slugs[0], 4)).toEqual(v[0]);
+    expect(new Set(v.map((x) => x.layout)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(v.map((x) => x.tone)).size).toBeGreaterThanOrEqual(3);
+    // Tata letak "stack" butuh minimal dua teknologi.
+    for (const s of slugs) expect(coverVariant(s, 1).layout).not.toBe("stack");
   });
 
   it("tanpa cover: sampul digambar dari data proyek, tanpa foto stok", () => {
     const { container } = render(<ProjectCover {...base} src="" />);
     expect(container.querySelector("img")).toBeNull();
-    expect(screen.getByText("PP")).toBeInTheDocument();
+    expect(screen.getByText("Payhub")).toBeInTheDocument();
     expect(screen.getByText("API")).toBeInTheDocument();
     expect(screen.getByText("Express")).toBeInTheDocument();
   });
@@ -63,7 +106,7 @@ describe("ProjectCover", () => {
     const img = container.querySelector("img");
     expect(img).toHaveAttribute("src", "https://images.unsplash.com/x");
     expect(img).toHaveAttribute("alt", "");
-    expect(screen.getByText("PP")).toBeInTheDocument();
+    expect(screen.getByText("Payhub")).toBeInTheDocument();
   });
 });
 

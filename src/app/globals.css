@@ -713,3 +713,76 @@
     transform: translateX(-50%);
   }
 }
+
+/* --------------------------------------------------------------------------
+   Konsol API di hero (ApiConsole) dan diagram alur (BackendFlow).
+   -------------------------------------------------------------------------- */
+@layer utilities {
+  /* Garis kemajuan baris aktif — sekaligus pewaktu putaran konsol
+     (`animationend` memajukan sorotan). Sengaja tidak dimatikan oleh
+     prefers-reduced-motion: konsol baru berputar di mode itu bila pengguna
+     sendiri menekan tombol putar. Durasinya disetel inline. */
+  .console-progress {
+    animation-name: console-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Isi JSON yang baru tampil: naik dan memudar masuk. */
+    .console-swap {
+      animation: console-swap 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    /* Titik yang mengalir di diagram versi tegak. */
+    .flow-drop {
+      animation: flow-drop 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    [data-paused="true"] .flow-drop {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flow-drop {
+      display: none;
+    }
+  }
+}
+
+@keyframes console-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes console-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes flow-drop {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}

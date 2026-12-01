@@ -1,26 +1,29 @@
+import { BackendFlow } from "@/components/site/BackendFlow";
 import { PROFILE } from "@/content/profile";
 import { cn } from "@/lib/utils";
 
 /**
- * Profil + bento "Current focus". Komponen SERVER.
+ * Profil + bento "cara saya membangun backend". Komponen SERVER (diagramnya
+ * komponen klien kecil).
  *
- * Grid bento empat kolom dengan `grid-flow-dense`, dihitung agar tanpa celah:
+ * Kartu terbesar adalah diagram alur proyek sungguhan (Registrar Payment
+ * Gateway); tiga angka profil mengisi sisanya. Grid memakai
+ * `grid-flow-dense` dan dihitung agar tanpa celah:
  *
- *   desktop (4 kolom × 3 baris = 12 sel)
- *     fokus      2×2 = 4
- *     angka 1    1×1 = 1
- *     angka 2    1×1 = 1
- *     angka 3    2×1 = 2
- *     disiplin   4×1 = 4      → 4 + 1 + 1 + 2 + 4 = 12
+ *   xl (4 kolom × 3 baris = 12 sel)
+ *     diagram    3×3 = 9
+ *     angka 1–3  1×1 masing-masing = 3      → 9 + 3 = 12
  *
- *   ponsel (2 kolom): fokus 2, angka 1 dan 2 masing-masing 1 (satu baris),
- *   angka 3 dan disiplin masing-masing 2 → setiap baris penuh.
+ *   md–lg (4 kolom): diagram 4 (satu baris penuh), lalu angka 1 + angka 2 +
+ *   angka 3 (lebar 2) = 4.
  *
- * Semua isi berasal dari profil yang sudah ada; tidak ada angka baru.
+ *   ponsel (2 kolom): diagram 2, angka 1 + angka 2 = 2, angka 3 = 2.
+ *
+ * Semua isi berasal dari profil dan data proyek yang sudah ada; tidak ada
+ * angka baru.
  */
-export function FocusBento() {
+export function FocusBento({ flowHref }: { flowHref?: string }) {
   const [years, stack, tests] = PROFILE.stats;
-  const disciplines = ["Web Development", "API Engineering", "System Design"];
 
   return (
     <section
@@ -44,17 +47,9 @@ export function FocusBento() {
         <div className="mt-20 grid grid-flow-dense grid-cols-2 gap-3 md:mt-28 md:grid-cols-4 md:gap-4">
           <Card
             surface="band-ink ember-glow"
-            className="grain relative col-span-2 flex min-h-[22rem] flex-col justify-between md:row-span-2 md:min-h-[30rem]"
+            className="grain relative col-span-2 md:col-span-4 xl:col-span-3 xl:row-span-3"
           >
-            <span className="text-dust font-mono text-[11px] tracking-[0.18em] uppercase">
-              Current focus
-            </span>
-            <p className="text-cream max-w-[18ch] text-[clamp(1.9rem,3.4vw,3.1rem)] leading-[1.02] font-semibold tracking-[-0.04em]">
-              Scalable product features, readable code, and{" "}
-              <span className="text-ember-hot">
-                measurable business outcomes.
-              </span>
-            </p>
+            <BackendFlow href={flowHref} />
           </Card>
 
           <Stat value={years.value} label={years.label} />
@@ -62,26 +57,9 @@ export function FocusBento() {
           <Stat
             value={tests.value}
             label={tests.label}
-            className="col-span-2"
+            className="col-span-2 xl:col-span-1"
             accent
           />
-
-          <Card className="col-span-2 flex flex-col gap-4 md:col-span-4 md:flex-row md:items-center md:justify-between">
-            {disciplines.map((item, i) => (
-              <span
-                key={item}
-                className="flex items-center gap-4 text-2xl font-semibold tracking-[-0.03em] md:text-3xl"
-              >
-                {i > 0 ? (
-                  <span
-                    aria-hidden="true"
-                    className="bg-ember hidden size-2 rounded-full md:inline-block"
-                  />
-                ) : null}
-                {item}
-              </span>
-            ))}
-          </Card>
         </div>
       </div>
     </section>
@@ -126,7 +104,7 @@ function Stat({
     <Card
       surface={accent ? "bg-ember" : undefined}
       className={cn(
-        "flex min-h-[11rem] flex-col justify-between md:min-h-[14rem]",
+        "flex min-h-[10rem] flex-col justify-between md:min-h-[12rem] xl:min-h-0",
         accent && "border-transparent",
         className,
       )}
@@ -139,7 +117,7 @@ function Stat({
       >
         {label}
       </span>
-      <span className="text-[clamp(2.75rem,5.5vw,5rem)] leading-none font-semibold tracking-[-0.05em] tabular-nums">
+      <span className="text-[clamp(2.75rem,5vw,4.5rem)] leading-none font-semibold tracking-[-0.05em] tabular-nums">
         {value}
       </span>
     </Card>

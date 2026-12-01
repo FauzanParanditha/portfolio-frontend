@@ -56,7 +56,7 @@ export function WorkShowcase({
           </div>
         </div>
 
-        <ol className="flex flex-col gap-20 md:gap-28 lg:col-span-8">
+        <ol className="flex flex-col gap-16 md:gap-20 lg:col-span-8">
           {projects.map((project, i) => (
             <li key={project.id}>
               <WorkCard project={project} priority={i === 0} />
@@ -81,7 +81,7 @@ function WorkCard({
     // lewat ::after — nama tautannya tetap judul proyek saja, bukan seluruh
     // isi kartu.
     <article className="group relative">
-      <ScaleFadeMedia className="aspect-[16/10] rounded-[1.75rem]">
+      <ScaleFadeMedia className="aspect-[16/9] rounded-[1.75rem]">
         <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 motion-reduce:transition-none">
           <ProjectCover
             alt=""

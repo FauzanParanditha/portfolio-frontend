@@ -15,7 +15,7 @@ describe("rute beranda", () => {
   it("`/` memakai kerangka situs dan boleh diindeks", () => {
     const home = read("src/app/page.tsx");
     expect(home).toContain("<SiteShell>");
-    expect(home).toContain("<HomeHero />");
+    expect(home).toMatch(/<HomeHero[\s>]/);
     // Hanya canonical yang disetel di sini; judul, Open Graph, dan robots
     // diwarisi dari root layout. Menambah `openGraph`/`robots` di sini akan
     // MENGGANTI milik root layout seluruhnya.
