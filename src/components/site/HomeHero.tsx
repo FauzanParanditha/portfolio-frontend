@@ -1,30 +1,34 @@
-import { ApiConsole, type ConsoleProject } from "@/components/site/ApiConsole";
+import { ApiPlayground } from "@/components/site/ApiPlayground";
 import { PROFILE } from "@/content/profile";
 import { cn } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
 /**
  * Hero beranda — "editorial split". Komponen SERVER; satu-satunya bagian
  * klien adalah konsol di kanan.
  *
- * Kiri: nama, judul utama, satu kalimat peran, dua ajakan. Kanan: konsol
- * respons API berisi proyek unggulan — "gambar" hero yang jujur: hasil nyata
- * dari backend yang menjalankan situs ini, bukan foto stok atau poster
- * hiasan.
+ * Kiri: nama, judul utama, satu kalimat peran, dua ajakan. Kanan: playground
+ * API publik situs ini — "gambar" hero yang jujur dan bisa dicoba: permintaan
+ * sungguhan ke backend yang menjalankan situs ini, bukan foto stok atau
+ * poster hiasan.
  *
  * Gerak masuk memakai utility CSS `rise-in` dengan jeda bertahap 70 ms, jadi
  * mulai begitu markup di-parse dan diam bila pengguna meminta gerak
  * dikurangi.
  */
-export function HomeHero({ projects }: { projects: ConsoleProject[] }) {
+export function HomeHero({
+  playground,
+}: {
+  playground: Omit<ComponentProps<typeof ApiPlayground>, "apiBase">;
+}) {
   return (
     <section
       aria-labelledby="hero-title"
       className="band-ink ember-glow grain relative overflow-hidden"
     >
-      <div className="mx-auto grid w-full max-w-[1400px] gap-14 px-5 pt-32 pb-24 sm:px-8 md:pt-40 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-14 lg:pt-44 lg:pb-28">
+      <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-14 px-5 pt-32 pb-24 sm:px-8 md:pt-40 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-14 lg:pt-44 lg:pb-28">
         <div className="flex flex-col lg:col-span-6">
           <Rise delay={0}>
             <p className="text-dust font-mono text-xs tracking-[0.18em] uppercase">
@@ -80,8 +84,8 @@ export function HomeHero({ projects }: { projects: ConsoleProject[] }) {
           </Rise>
         </div>
 
-        <Rise delay={160} className="lg:col-span-6 xl:pl-6">
-          <ApiConsole projects={projects} />
+        <Rise delay={160} className="min-w-0 lg:col-span-6 xl:pl-6">
+          <ApiPlayground {...playground} />
         </Rise>
       </div>
     </section>

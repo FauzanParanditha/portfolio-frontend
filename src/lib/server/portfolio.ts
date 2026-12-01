@@ -63,11 +63,25 @@ async function getJson<T>(path: string): Promise<T | null> {
   }
 }
 
+/** Path permintaan proyek unggulan (relatif terhadap basis API). */
+export function featuredProjectsPath(limit = 6): string {
+  return `/projects?featured=true&page=1&limit=${limit}`;
+}
+
+/**
+ * Respons UTUH `/projects?featured=true` (data + meta), atau `null` bila API
+ * tidak terjangkau. Beranda menampilkannya apa adanya di playground hero
+ * sebagai respons terakhir, tanpa permintaan tambahan dari peramban.
+ */
+export async function getFeaturedProjectsResponse(
+  limit = 6,
+): Promise<ProjectListResponse<Project> | null> {
+  return getJson<ProjectListResponse<Project>>(featuredProjectsPath(limit));
+}
+
 /** Proyek unggulan untuk section "Selected Works" di beranda. */
 export async function getFeaturedProjects(limit = 6): Promise<Project[]> {
-  const json = await getJson<ProjectListResponse<Project>>(
-    `/projects?featured=true&page=1&limit=${limit}`,
-  );
+  const json = await getFeaturedProjectsResponse(limit);
   return json?.data ?? [];
 }
 
@@ -147,18 +161,42 @@ export async function getProjectsPage(params: {
  * proyeknya kecil sehingga ini lebih murah daripada menambah endpoint baru.
  */
 export async function getUsedProjectTags(): Promise<string[]> {
+  return (await getProjectIndex()).usedTags;
+}
+
+/** Ringkasan seluruh proyek: jumlah, slug + judul, dan tag yang dipakai. */
+export interface ProjectIndex {
+  total: number;
+  projects: { slug: string; title: string }[];
+  usedTags: string[];
+}
+
+/**
+ * Satu permintaan berlimit besar untuk semua yang butuh "daftar seluruh
+ * proyek": chip tag di `/projects`, dan pilihan slug + tag di playground
+ * beranda. URL-nya sama di kedua tempat, jadi cache `fetch` Next
+ * menyatukannya.
+ */
+export async function getProjectIndex(): Promise<ProjectIndex> {
   const json = await getJson<ProjectListResponse<Project>>(
     "/projects?page=1&limit=100",
   );
+  const data = json?.data ?? [];
 
   const names = new Set<string>();
-  for (const project of json?.data ?? []) {
+  for (const project of data) {
     for (const tag of project.tags ?? []) {
       if (tag.name) names.add(tag.name);
     }
   }
 
-  return Array.from(names).sort((a, b) => a.localeCompare(b));
+  const total = json?.meta?.total;
+  return {
+    total:
+      typeof total === "number" && Number.isFinite(total) ? total : data.length,
+    projects: data.map((p) => ({ slug: p.slug, title: p.title })),
+    usedTags: Array.from(names).sort((a, b) => a.localeCompare(b)),
+  };
 }
 
 /**

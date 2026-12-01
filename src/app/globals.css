@@ -747,21 +747,34 @@
 }
 
 /* --------------------------------------------------------------------------
-   Konsol API di hero (ApiConsole) dan diagram alur (BackendFlow).
+   Playground API di hero (ApiPlayground) dan diagram alur (BackendFlow).
    -------------------------------------------------------------------------- */
 @layer utilities {
-  /* Garis kemajuan baris aktif — sekaligus pewaktu putaran konsol
-     (`animationend` memajukan sorotan). Sengaja tidak dimatikan oleh
-     prefers-reduced-motion: konsol baru berputar di mode itu bila pengguna
-     sendiri menekan tombol putar. Durasinya disetel inline. */
-  .console-progress {
-    animation-name: console-progress;
-    animation-timing-function: linear;
-    animation-fill-mode: forwards;
+  /* Huruf kode untuk playground API. Sengaja tidak memakai `font-mono`:
+     token tema itu (`--font-mono: var(--font-geist-mono), …`) dihitung di
+     :root, padahal variabel next/font dipasang di <body> — di :root ia belum
+     ada, sehingga `font-mono` jatuh ke huruf sistem. Di sini variabelnya
+     dibaca di elemen itu sendiri, tempat ia sudah diwarisi dari <body>. */
+  .font-code {
+    font-family:
+      var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo,
+      monospace;
+  }
+
+  /* Baris pil yang bisa digeser menyamping (playground di hero): tepinya
+     memudar supaya jelas masih ada pilihan di luar bidang. */
+  .scroll-fade {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 1.25rem,
+      #000 calc(100% - 1.25rem),
+      transparent 100%
+    );
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* Isi JSON yang baru tampil: naik dan memudar masuk. */
+    /* Respons yang baru datang: naik dan memudar masuk. */
     .console-swap {
       animation: console-swap 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
@@ -779,15 +792,6 @@
     .flow-drop {
       display: none;
     }
-  }
-}
-
-@keyframes console-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 

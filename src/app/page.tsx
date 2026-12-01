@@ -8,13 +8,15 @@ import { StackMarquee } from "@/components/site/StackMarquee";
 import { WorkShowcase } from "@/components/site/WorkShowcase";
 import {
   getExperiences,
-  getFeaturedProjects,
+  featuredProjectsPath,
+  getFeaturedProjectsResponse,
   getProjectBySlug,
-  getProjectsPage,
+  getProjectIndex,
   getTags,
 } from "@/lib/server/portfolio";
 import { groupSkills } from "@/lib/skills";
-import type { Project } from "@/types/portfolio";
+import type { PlaygroundResponse } from "@/components/site/ApiPlayground";
+import { describeItems, toPreview } from "@/lib/jsonPreview";
 import type { Metadata } from "next";
 
 /**
@@ -44,27 +46,33 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [featured, { total }, experiences, tags, flowProject] =
+  const [featuredResponse, index, experiences, tags, flowProject] =
     await Promise.all([
-      getFeaturedProjects(),
-      // Hanya untuk jumlah total di tautan "All N projects".
-      getProjectsPage({ page: 1, limit: 1 }),
+      getFeaturedProjectsResponse(),
+      // Jumlah total ("All N projects"), slug dan tag untuk playground hero.
+      getProjectIndex(),
       getExperiences(),
       getTags(),
       getProjectBySlug(FLOW_SLUG),
     ]);
+  const featured = featuredResponse?.data ?? [];
 
   return (
     <SiteShell>
-      <HomeHero projects={featured.map(toConsoleProject)} />
+      <HomeHero
+        playground={{
+          initial: initialResponse(featuredResponse),
+          tags: index.usedTags,
+          projects: index.projects,
+        }}
+      />
       <StackMarquee names={tags.map((tag) => tag.name)} />
       <FocusBento
         flowHref={flowProject ? `/projects/${flowProject.slug}` : undefined}
       />
       <WorkShowcase
         projects={featured}
-        // `total` dari meta API bisa cacat (bukan angka).
-        total={Number.isFinite(total) ? total : featured.length}
+        total={Math.max(index.total, featured.length)}
       />
       <StackAccordion groups={groupSkills(tags)} />
       <ExperienceSection experiences={experiences} />
@@ -73,14 +81,20 @@ export default async function Home() {
   );
 }
 
-/** Hanya field yang ditampilkan konsol hero yang dikirim ke klien. */
-function toConsoleProject(project: Project) {
+/**
+ * Respons proyek unggulan yang SUDAH diambil untuk halaman ini, dipangkas
+ * menjadi pratinjau JSON untuk playground hero. Dikirim sebagai pratinjau,
+ * bukan respons utuh, supaya payload halaman tidak membawa proyek-proyek itu
+ * dua kali. `null` bila API tidak terjangkau saat render.
+ */
+function initialResponse(json: unknown): PlaygroundResponse | null {
+  if (!json) return null;
   return {
-    slug: project.slug,
-    title: project.title,
-    category: project.category || undefined,
-    timeline: project.timeline || undefined,
-    role: project.role || undefined,
-    tags: project.tags?.map((tag) => tag.name) ?? [],
+    path: featuredProjectsPath(),
+    status: 200,
+    ms: null,
+    bytes: new TextEncoder().encode(JSON.stringify(json)).length,
+    items: describeItems(json),
+    preview: toPreview(json),
   };
 }
