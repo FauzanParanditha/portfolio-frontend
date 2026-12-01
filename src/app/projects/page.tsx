@@ -1,10 +1,7 @@
-import { GithubIcon } from "@/components/icons/BrandIcons";
 import { ProjectSearch } from "@/components/projects/ProjectSearch";
 import { CtaBand } from "@/components/site/CtaBand";
-import { ProjectCover } from "@/components/site/ProjectCover";
+import { ProjectIndex } from "@/components/site/ProjectIndex";
 import { SiteShell } from "@/components/site/SiteShell";
-import { wideCards } from "@/lib/gridSpans";
-import { safeHttpUrl } from "@/lib/safeUrl";
 import { cn } from "@/lib/utils";
 import {
   parseProjectsQuery,
@@ -12,8 +9,6 @@ import {
   projectsMeta,
 } from "@/lib/projectsMeta";
 import { getProjectsPage, getUsedProjectTags } from "@/lib/server/portfolio";
-import type { Project } from "@/types/portfolio";
-import { ArrowUpRight, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -35,7 +30,9 @@ import Link from "next/link";
  *      salah.
  */
 
-const PROJECTS_PER_PAGE = 6;
+// Cukup untuk semua proyek saat ini dalam satu halaman indeks; paginasi tetap
+// bekerja bila hasilnya lebih banyak.
+const PROJECTS_PER_PAGE = 12;
 
 // Data proyek jarang berubah; segarkan tiap 5 menit seperti beranda.
 export const revalidate = 300;
@@ -100,7 +97,6 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
 
   const { projects, total, totalPages } = result;
   const hasFilter = q !== "" || tag !== "";
-  const wide = wideCards(projects.length);
 
   return (
     <SiteShell>
@@ -170,11 +166,11 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
         ) : null}
       </section>
 
-      <section
-        aria-label="Projects"
-        className="bg-cream text-ink mx-auto w-full max-w-[1400px] px-5 pt-14 pb-32 sm:px-8 md:pt-20 md:pb-48 lg:px-14"
-      >
-        {projects.length === 0 ? (
+      {projects.length === 0 ? (
+        <section
+          aria-label="Projects"
+          className="bg-cream text-ink mx-auto w-full max-w-[1400px] px-5 pt-14 sm:px-8 md:pt-20 lg:px-14"
+        >
           <div className="bg-paper border-ink/[0.06] rounded-[2rem] border px-6 py-20 text-center">
             <p className="text-3xl font-semibold tracking-[-0.03em]">
               No projects found.
@@ -188,25 +184,21 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
               </Link>
             ) : null}
           </div>
-        ) : (
-          // Grid tanpa celah: lihat wideCards (src/lib/gridSpans.ts).
-          <ul className="grid grid-flow-dense grid-cols-1 gap-x-6 gap-y-16 md:grid-cols-2 md:gap-y-20">
-            {projects.map((project, i) => (
-              <li key={project.id} className={cn(wide[i] && "md:col-span-2")}>
-                <ProjectCard
-                  project={project}
-                  wide={wide[i]}
-                  priority={i === 0}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        </section>
+      ) : (
+        // Indeks yang sama dengan beranda: menempel di layar lebar, daftar
+        // kartu di ponsel dan saat gerak dikurangi.
+        <ProjectIndex
+          projects={projects}
+          label={hasFilter ? "Results" : "All projects"}
+        />
+      )}
 
+      <div className="bg-cream text-ink mx-auto w-full max-w-[1400px] px-5 pb-32 sm:px-8 md:pb-48 lg:px-14">
         {/* Paginasi: tautan biasa, jadi bisa dibuka di tab baru, di-crawl,
             dan tetap jalan tanpa JavaScript. */}
         {totalPages > 1 ? (
-          <nav aria-label="Project pages" className="mt-20">
+          <nav aria-label="Project pages" className="pt-16">
             <ul className="flex flex-wrap items-center justify-center gap-2">
               <li>
                 {page > 1 ? (
@@ -253,7 +245,7 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
             </ul>
           </nav>
         ) : null}
-      </section>
+      </div>
 
       <CtaBand
         title="Interested in working together?"
@@ -267,107 +259,3 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
 
 const pagerClass =
   "border-ink/15 focus-visible:outline-clay flex h-11 items-center justify-center rounded-full border px-5 text-[15px] transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2";
-
-/** Kartu proyek di indeks. Tautan utama = judul, bidang kliknya seluas kartu. */
-function ProjectCard({
-  project,
-  wide,
-  priority,
-}: {
-  project: Project;
-  wide: boolean;
-  priority: boolean;
-}) {
-  // URL dari data API bisa berisi skema berbahaya (data lama); yang tidak
-  // aman diperlakukan seperti kosong.
-  const repoUrl = safeHttpUrl(project.repoUrl);
-  const demoUrl = safeHttpUrl(project.demoUrl);
-  const tags = project.tags.map((t) => t.name);
-
-  return (
-    <article className="group relative">
-      <div
-        className={cn(
-          "relative overflow-hidden rounded-[1.75rem]",
-          wide ? "aspect-[16/10] md:aspect-[21/9]" : "aspect-[16/10]",
-        )}
-      >
-        <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 motion-reduce:transition-none">
-          <ProjectCover
-            alt=""
-            title={project.title}
-            slug={project.slug}
-            category={project.category}
-            tags={tags}
-            src={project.coverImageUrl}
-            sizes={
-              wide
-                ? "(min-width: 1400px) 1300px, 100vw"
-                : "(min-width: 768px) 50vw, 100vw"
-            }
-            priority={priority}
-          />
-        </div>
-      </div>
-
-      <div className="mt-6 flex items-start justify-between gap-6">
-        <div className="min-w-0">
-          <p className="text-clay font-mono text-[11px] tracking-[0.18em] uppercase">
-            {[project.category, project.timeline].filter(Boolean).join(" · ")}
-          </p>
-          <h2 className="mt-3 text-2xl leading-tight font-semibold tracking-[-0.03em] text-balance md:text-3xl">
-            <Link
-              href={`/projects/${project.slug}`}
-              className="focus-visible:after:outline-clay after:absolute after:inset-0 after:rounded-[2rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-8"
-            >
-              {project.title}
-            </Link>
-          </h2>
-          <p className="text-stone mt-3 line-clamp-2 max-w-2xl text-base leading-relaxed md:text-lg">
-            {project.shortDesc}
-          </p>
-          {tags.length > 0 ? (
-            <p className="text-ink/70 mt-4 text-sm">{tags.join(" · ")}</p>
-          ) : null}
-        </div>
-
-        {/* Tautan cepat di atas bidang klik kartu (z-10). */}
-        <div className="relative z-10 flex shrink-0 gap-1">
-          {repoUrl ? (
-            <a
-              href={repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Source code for ${project.title}`}
-              className={quickLinkClass}
-            >
-              <GithubIcon className="size-4" aria-hidden="true" />
-            </a>
-          ) : null}
-          {demoUrl ? (
-            <a
-              href={demoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Live demo of ${project.title}`}
-              className={quickLinkClass}
-            >
-              <ExternalLink className="size-4" aria-hidden="true" />
-            </a>
-          ) : null}
-          {!repoUrl && !demoUrl ? (
-            <span
-              aria-hidden="true"
-              className="border-ink/15 group-hover:bg-ember group-hover:border-ember flex size-11 items-center justify-center rounded-full border transition-colors duration-300"
-            >
-              <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45 motion-reduce:transition-none" />
-            </span>
-          ) : null}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-const quickLinkClass =
-  "border-ink/15 hover:bg-ink hover:text-cream focus-visible:outline-clay flex size-11 items-center justify-center rounded-full border transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2";

@@ -188,7 +188,7 @@ function TopRow({
 }) {
   return (
     <div className="flex items-start justify-between gap-4 font-mono text-[11px] tracking-[0.18em] uppercase">
-      <span>{label}</span>
+      <span className="truncate whitespace-nowrap">{label}</span>
       {dot ? <span className={cn("size-2 rounded-full", t.dot)} /> : null}
     </div>
   );
@@ -265,7 +265,7 @@ function Bleed({ t, mark, label, tags }: PartProps) {
       </span>
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 p-5 sm:p-7">
         <div className="min-w-0">
-          <span className="font-mono text-[11px] tracking-[0.18em] uppercase">
+          <span className="font-mono text-[11px] tracking-[0.18em] whitespace-nowrap uppercase">
             {label}
           </span>
           {tags.length > 0 ? (
@@ -334,7 +334,7 @@ function Stack({ t, mark, label, tags }: PartProps) {
       <div className="absolute inset-0" style={gridStyle(t, 64)} />
       <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
         <div className="flex items-start justify-between gap-4">
-          <span className="font-mono text-[11px] tracking-[0.18em] uppercase">
+          <span className="font-mono text-[11px] tracking-[0.18em] whitespace-nowrap uppercase">
             {label}
           </span>
           <span
