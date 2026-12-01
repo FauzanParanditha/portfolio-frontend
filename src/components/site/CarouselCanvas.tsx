@@ -13,7 +13,8 @@ import {
   STRETCH,
   STRETCH_VEL,
   bendFromVelocity,
-  layoutScale,
+  curve,
+  stageScale,
   pitch,
   wrapOffset,
 } from "@/lib/carousel";
@@ -54,6 +55,7 @@ uniform float uStretch;
 uniform float uBowl;
 varying vec2 vUv;
 varying float vNx;
+varying float vSx;
 void main() {
   float hw = uRes.x * 0.5;
   float x = uCenter + (aUv.x - 0.5) * uSize.x;
@@ -65,6 +67,7 @@ void main() {
   float ys = y * (1.0 + uBowl * nx * nx);
   vUv = aUv;
   vNx = nx;
+  vSx = xs / hw;
   gl_Position = vec4(xs / hw, -ys / (uRes.y * 0.5), 0.0, 1.0);
 }`;
 
@@ -80,6 +83,7 @@ uniform float uRadius;
 uniform float uAberr;
 varying vec2 vUv;
 varying float vNx;
+varying float vSx;
 float sdRound(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -88,6 +92,9 @@ void main() {
   vec2 p = (vUv - 0.5) * uSizeF;
   float d = sdRound(p, uSizeF * 0.5, uRadius);
   float alpha = 1.0 - smoothstep(-1.0, 1.0, d);
+  // Pudar ke tepi panggung (18% terluar): isi kartu yang teregang dan
+  // terpecah warna di dekat tepi layar tidak muncul sebagai garis tajam.
+  alpha *= 1.0 - smoothstep(0.82, 0.985, abs(vSx));
   if (alpha <= 0.0) discard;
   // Aberasi kromatik: R dan B bergeser berlawanan arah ke luar, menguat
   // menurut jarak dari tengah (nx²) — uAberr sudah memuat dasar + kecepatan.
@@ -234,7 +241,7 @@ export function CarouselCanvas({
       if (disposed || gl.isContextLost()) return;
       last = { pos, vel };
       if (canvas.clientWidth !== cssW || canvas.clientHeight !== cssH) resize();
-      const s = layoutScale(cssW);
+      const s = stageScale(cssW, cssH);
       const w = CARD_W * s;
       const h = CARD_H * s;
       const step = pitch(s);
@@ -244,7 +251,8 @@ export function CarouselCanvas({
       gl.uniform2f(u.res, cssW, cssH);
       gl.uniform2f(u.size, w, h);
       gl.uniform2f(u.sizeF, w, h);
-      gl.uniform1f(u.stretch, STRETCH + STRETCH_VEL * k);
+      const stretch = STRETCH + STRETCH_VEL * k;
+      gl.uniform1f(u.stretch, stretch);
       gl.uniform1f(u.bowl, BOWL + BOWL_VEL * k);
       gl.uniform1f(u.radius, 22 * s);
       gl.uniform1f(u.aberr, 0.006 + 0.03 * k);
@@ -252,8 +260,10 @@ export function CarouselCanvas({
       const n = items.length;
       for (let i = 0; i < n; i++) {
         const cx = wrapOffset(i, pos, n) * step;
-        // Lewati kartu yang seluruhnya di luar panggung.
-        if (Math.abs(cx) - w / 2 > half * 1.05) continue;
+        // Lewati kartu yang seluruhnya di luar panggung SETELAH diregangkan
+        // lengkung (tepi dalamnya sudah melewati tepi layar).
+        const inner = Math.max(0, Math.abs(cx) - w / 2);
+        if (curve(inner, half, stretch, 0).x > half * 0.995) continue;
         gl.uniform1f(u.center, cx);
         const tex = textures[i];
         gl.uniform1f(u.hasTex, tex ? 1 : 0);

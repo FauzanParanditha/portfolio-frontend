@@ -18,6 +18,30 @@ export function layoutScale(w: number): number {
   return Math.min(1.35, Math.max(0.7, w / BASE_WIDTH));
 }
 
+/**
+ * Tinggi panggung relatif terhadap tinggi kartu: ruang untuk "mangkuk" (tepi
+ * atas-bawah pita yang mengembang ke samping).
+ */
+export const STAGE_RATIO = 1.36;
+
+/**
+ * Skala kartu untuk panggung `w` × `h`: yang lebih kecil antara skala lebar
+ * dan skala tinggi, supaya pita selalu muat di panggungnya — juga di layar
+ * lebar tapi pendek (1440×900).
+ */
+export function stageScale(w: number, h: number): number {
+  const byHeight = h > 0 ? h / (CARD_H * STAGE_RATIO) : Infinity;
+  return Math.max(0.45, Math.min(layoutScale(w), byHeight));
+}
+
+/**
+ * Posisi gulir (px dari puncak kontainer) untuk kemajuan `p`, dengan
+ * `step` px per proyek. Kebalikan dari kemajuan mentah = gulir / step.
+ */
+export function scrollForProgress(p: number, step: number): number {
+  return Math.max(0, p) * step;
+}
+
 /** Jarak tengah-ke-tengah dua kartu bersebelahan (px) pada skala `s`. */
 export function pitch(s: number): number {
   return (CARD_W + GAP) * s;

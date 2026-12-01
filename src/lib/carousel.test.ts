@@ -6,6 +6,8 @@ import {
   curve,
   dragVelocity,
   releaseTarget,
+  scrollForProgress,
+  stageScale,
   settled,
   springStep,
   uncurveX,
@@ -68,5 +70,14 @@ describe("carousel — fisika", () => {
     expect(e.x).toBeCloseTo(720 * 1.16);
     expect(e.ky).toBeCloseTo(1.3);
     expect(uncurveX(curve(500, 720, 0.16, 0).x, 720, 0.16)).toBeCloseTo(500);
+  });
+
+  it("skala panggung: yang lebih kecil antara lebar dan tinggi", () => {
+    expect(stageScale(1440, 2000)).toBe(1); // dibatasi lebar
+    expect(stageScale(1920, 2000)).toBeCloseTo(1.333, 2);
+    // Layar pendek: tinggi yang menentukan (350 × 1,36 = 476 px per skala 1).
+    expect(stageScale(1920, 476 * 0.8)).toBeCloseTo(0.8);
+    expect(scrollForProgress(2, 450)).toBe(900);
+    expect(scrollForProgress(-1, 450)).toBe(0);
   });
 });

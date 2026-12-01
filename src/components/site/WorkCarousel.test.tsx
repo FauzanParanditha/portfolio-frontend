@@ -45,20 +45,60 @@ const proyek = (i: number): Project => ({
 });
 const enam = [1, 2, 3, 4, 5, 6].map(proyek);
 
+/**
+ * Halaman tiruan: kontainer carousel di puncak dokumen, setinggi 900 + 5 × 450
+ * px di layar 900 px (450 px gulir per proyek). `scrollTo`/`scrollBy`
+ * menggeser posisi gulir tiruan dan memicu `scroll`, persis seperti peramban.
+ */
+let gulirY = 0;
+const scrollTo = vi.fn((arg: ScrollToOptions) => setGulir(arg.top ?? 0));
+function setGulir(y: number) {
+  gulirY = Math.max(0, Math.min(5 * 450 + 2000, y));
+  window.dispatchEvent(new Event("scroll"));
+}
 beforeEach(() => {
   vi.useFakeTimers();
+  gulirY = 0;
+  scrollTo.mockClear();
+  vi.stubGlobal("innerHeight", 900);
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
     setTimeout(() => cb(performance.now()), 16),
   );
   vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+  vi.stubGlobal("scrollTo", scrollTo);
+  vi.stubGlobal("scrollBy", (arg: ScrollToOptions) =>
+    setGulir(gulirY + (arg.top ?? 0)),
+  );
+  Object.defineProperty(window, "scrollY", {
+    configurable: true,
+    get: () => gulirY,
+  });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const top = this.dataset.testid === "carousel-container" ? -gulirY : 0;
+      return {
+        top,
+        bottom: top + 3150,
+        left: 0,
+        width: 0,
+        height: 0,
+      } as DOMRect;
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return this.dataset.testid === "carousel-container" ? 900 + 5 * 450 : 0;
+    },
+  );
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   push.mockReset();
 });
 
-const jalan = () => act(() => void vi.advanceTimersByTime(2000));
+const jalan = () => act(() => void vi.advanceTimersByTime(3000));
 const panggung = () => screen.getByRole("group", { name: /arrow keys/ });
 const stage = () => panggung().closest("div.hidden") as HTMLElement;
 
@@ -76,41 +116,63 @@ describe("WorkCarousel (beranda)", () => {
     ).toHaveAttribute("href", "/projects");
   });
 
-  it("Next/Prev memperbarui proyek aktif, penghitung, judul, dan aria-live", () => {
+  it("gulir halaman menggeser carousel: penghitung, judul, meta ikut berganti", () => {
     render(<WorkCarousel projects={enam} total={12} />);
     const s = stage();
     const counter = within(s).getByTestId("carousel-counter");
     expect(counter).toHaveAttribute("data-value", "01-06");
 
-    fireEvent.click(within(s).getByRole("button", { name: "Next project" }));
+    act(() => setGulir(2 * 450));
     jalan();
-    expect(counter).toHaveAttribute("data-value", "02-06");
-    expect(within(s).getByText("Project 2 of 6: Project 2")).toHaveAttribute(
+    expect(counter).toHaveAttribute("data-value", "03-06");
+    expect(within(s).getByText("Project 3 of 6: Project 3")).toHaveAttribute(
       "aria-live",
       "polite",
     );
     expect(within(s).getByTestId("carousel-title").textContent).toContain(
-      "Project 2",
+      "Project\u00a03",
     );
     expect(
-      within(s).getByRole("link", { name: "View case: Project 2" }),
-    ).toHaveAttribute("href", "/projects/project-2");
+      within(s).getByRole("link", { name: "View case: Project 3" }),
+    ).toHaveAttribute("href", "/projects/project-3");
+
+    // Jeda: sedikit melewati proyek 3 (10% langkah), tetap proyek 3.
+    act(() => setGulir(2.1 * 450));
+    jalan();
+    expect(counter).toHaveAttribute("data-value", "03-06");
+
+    // Setelah proyek terakhir halaman lanjut: kemajuan berhenti di 6.
+    act(() => setGulir(5 * 450 + 1500));
+    jalan();
+    expect(counter).toHaveAttribute("data-value", "06-06");
+  });
+
+  it("Next/Prev menggulir halaman ke posisi proyeknya (satu sumber kebenaran)", () => {
+    render(<WorkCarousel projects={enam} total={12} />);
+    const s = stage();
+    const counter = within(s).getByTestId("carousel-counter");
+    expect(
+      within(s).getByRole("button", { name: "Previous project" }),
+    ).toBeDisabled();
+
+    fireEvent.click(within(s).getByRole("button", { name: "Next project" }));
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 450, behavior: "smooth" });
+    jalan();
+    expect(counter).toHaveAttribute("data-value", "02-06");
 
     fireEvent.click(
       within(s).getByRole("button", { name: "Previous project" }),
     );
-    fireEvent.click(
-      within(s).getByRole("button", { name: "Previous project" }),
-    );
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "smooth" });
     jalan();
-    // Melingkar: sebelum yang pertama adalah yang terakhir.
-    expect(counter).toHaveAttribute("data-value", "06-06");
+    expect(counter).toHaveAttribute("data-value", "01-06");
   });
 
   it("panah kiri/kanan saat panggung difokus; Enter membuka proyek aktif", () => {
     render(<WorkCarousel projects={enam} total={12} />);
     const g = panggung();
     fireEvent.keyDown(g, { key: "ArrowRight" });
+    jalan();
     fireEvent.keyDown(g, { key: "ArrowRight" });
     jalan();
     expect(within(stage()).getByTestId("carousel-counter")).toHaveAttribute(
