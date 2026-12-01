@@ -12,6 +12,7 @@ import {
   listOpacity,
   plateau,
 } from "@/lib/helix";
+import { Odometer } from "@/components/site/Odometer";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -395,35 +396,6 @@ export function ProjectIndexSticky({
     </div>
   );
 }
-
-/** Dua digit yang bergulir vertikal ke nilai barunya. */
-function Odometer({ value }: { value: string }) {
-  return (
-    <span className="inline-flex">
-      {value.split("").map((ch, i) => (
-        <span
-          key={i}
-          className="relative inline-block h-[1em] overflow-hidden leading-none"
-        >
-          <span
-            className={cn(
-              "block transition-transform duration-700 motion-reduce:transition-none",
-              EASE,
-            )}
-            style={{ transform: `translateY(-${Number(ch) * 10}%)` }}
-          >
-            {DIGITS.map((d) => (
-              <span key={d} className="block h-[1em]">
-                {d}
-              </span>
-            ))}
-          </span>
-        </span>
-      ))}
-    </span>
-  );
-}
-const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 /** Meta proyek aktif; tiap baris memudar masuk dengan jeda bertahap. */
 function Meta({ item }: { item: IndexItem }) {

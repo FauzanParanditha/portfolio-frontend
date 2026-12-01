@@ -5,7 +5,7 @@ import { HomeHero } from "@/components/site/HomeHero";
 import { SiteShell } from "@/components/site/SiteShell";
 import { StackAccordion } from "@/components/site/StackAccordion";
 import { StackMarquee } from "@/components/site/StackMarquee";
-import { WorkShowcase } from "@/components/site/WorkShowcase";
+import { WorkCarousel } from "@/components/site/WorkCarousel";
 import { ProcessSteps } from "@/components/site/ProcessSteps";
 import {
   getExperiences,
@@ -23,8 +23,8 @@ import type { Metadata } from "next";
 /**
  * Beranda — komponen SERVER, tanpa 3D.
  *
- * Urutannya mengikuti AIDA: hero dengan playground API (perhatian) → proyek
- * pilihan dengan kolom judul menempel (minat) → "How I build" dan bento contoh nyata
+ * Urutannya mengikuti AIDA: hero dengan playground API (perhatian) → carousel
+ * proyek pilihan (minat) → "How I build" dan bento contoh nyata
  * (keinginan) → keahlian, lalu kontak (aksi). Semua data diambil di sini, jadi
  * HTML pertama sudah memuat seluruh isi; JavaScript hanya menambah gerak,
  * playground, dan form kontak.
@@ -69,7 +69,7 @@ export default async function Home() {
         }}
       />
       <StackMarquee names={tags.map((tag) => tag.name)} />
-      <WorkShowcase
+      <WorkCarousel
         projects={featured}
         total={Math.max(index.total, featured.length)}
       />

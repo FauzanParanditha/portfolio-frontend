@@ -1,0 +1,150 @@
+/**
+ * Fisika dan tata letak carousel "Selected work" di beranda. Fungsi murni,
+ * tanpa DOM atau WebGL, supaya bisa diuji.
+ *
+ * Posisi carousel `pos` adalah bilangan riil dalam satuan KARTU: 0 = kartu
+ * pertama di tengah, 2,5 = di antara kartu ketiga dan keempat. Pitanya
+ * melingkar, jadi `pos` tidak dibatasi; indeks proyek = pos mod n.
+ */
+
+/** Ukuran dasar pada lebar 1440 px (diskalakan dengan lebar panggung). */
+export const BASE_WIDTH = 1440;
+export const CARD_W = 555;
+export const CARD_H = 350;
+export const GAP = 40;
+
+/** Skala tata letak untuk lebar panggung `w`, dibatasi agar tetap wajar. */
+export function layoutScale(w: number): number {
+  return Math.min(1.35, Math.max(0.7, w / BASE_WIDTH));
+}
+
+/** Jarak tengah-ke-tengah dua kartu bersebelahan (px) pada skala `s`. */
+export function pitch(s: number): number {
+  return (CARD_W + GAP) * s;
+}
+
+/** Modulo yang selalu positif. */
+export function mod(a: number, n: number): number {
+  return ((a % n) + n) % n;
+}
+
+/** Indeks proyek yang paling dekat ke tengah. */
+export function activeIndex(pos: number, n: number): number {
+  return n > 0 ? mod(Math.round(pos), n) : 0;
+}
+
+/**
+ * Jarak (dalam kartu, bertanda) kartu `i` dari tengah pada posisi `pos`,
+ * dibungkus ke rentang [−n/2, n/2): pita melingkar, kartu terakhir duduk di
+ * kiri kartu pertama.
+ */
+export function wrapOffset(i: number, pos: number, n: number): number {
+  return mod(i - pos + n / 2, n) - n / 2;
+}
+
+/**
+ * Target menempel setelah seretan dilepas: posisi diproyeksikan ke depan
+ * menurut kecepatan (inersia, `velocity` dalam kartu/detik), lalu dibulatkan
+ * ke kartu terdekat. Lompatan dibatasi `maxSkip` kartu supaya kibasan keras
+ * tidak melempar terlalu jauh.
+ */
+export function releaseTarget(
+  pos: number,
+  velocity: number,
+  inertia = 0.22,
+  maxSkip = 3,
+): number {
+  const projected = pos + velocity * inertia;
+  const target = Math.round(projected);
+  const from = Math.round(pos);
+  return Math.min(from + maxSkip, Math.max(from - maxSkip, target));
+}
+
+/**
+ * Satu langkah pegas teredam kritis menuju `target`. Mengembalikan posisi
+ * dan kecepatan baru. `dt` dalam detik; `omega` kekakuan (rad/detik).
+ * Stabil untuk dt besar (rumus tertutup, bukan Euler).
+ */
+export function springStep(
+  pos: number,
+  vel: number,
+  target: number,
+  dt: number,
+  omega = 11,
+): { pos: number; vel: number } {
+  const x = pos - target;
+  const e = Math.exp(-omega * dt);
+  const c = vel + omega * x;
+  const nx = (x + c * dt) * e;
+  const nv = (vel - omega * c * dt) * e;
+  return { pos: target + nx, vel: nv };
+}
+
+/** Pegas dianggap sudah diam di target. */
+export function settled(pos: number, vel: number, target: number): boolean {
+  return Math.abs(pos - target) < 0.0015 && Math.abs(vel) < 0.01;
+}
+
+/**
+ * Pelacak kecepatan seretan: rata-rata berbobot dari sampel terakhir
+ * (posisi dalam kartu, waktu dalam ms). Sampel lebih tua dari `windowMs`
+ * diabaikan, jadi berhenti sebelum melepas = kecepatan nol.
+ */
+export function dragVelocity(
+  samples: { pos: number; t: number }[],
+  now: number,
+  windowMs = 90,
+): number {
+  const recent = samples.filter((s) => now - s.t <= windowMs);
+  if (recent.length < 2) return 0;
+  const a = recent[0];
+  const b = recent[recent.length - 1];
+  const dt = (b.t - a.t) / 1000;
+  return dt > 0 ? (b.pos - a.pos) / dt : 0;
+}
+
+/**
+ * Kekuatan tekukan dari kecepatan (kartu/detik), 0…1, menghalus: seretan
+ * pelan hampir tidak menambah tekukan, kibasan cepat mendekati 1.
+ */
+export function bendFromVelocity(velocity: number): number {
+  const v = Math.abs(velocity);
+  return 1 - Math.exp(-v / 2.5);
+}
+
+/**
+ * Lengkungan "layar cekung" di ruang layar, untuk koordinat x (px, dari
+ * tengah panggung) dan setengah lebar panggung `half`. Dipakai shader (rumus
+ * yang sama ditulis di GLSL) dan untuk menebak kartu yang diklik.
+ *
+ *   nx = x / half
+ *   x' = x · (1 + stretch · nx²)        kartu samping memanjang ke tepi
+ *   ky = 1 + bowl · nx²                 tepi atas naik, tepi bawah turun
+ */
+export function curve(
+  x: number,
+  half: number,
+  stretch: number,
+  bowl: number,
+): { x: number; ky: number } {
+  const nx = x / half;
+  return { x: x * (1 + stretch * nx * nx), ky: 1 + bowl * nx * nx };
+}
+
+/** Kebalikan `curve` untuk x (Newton beberapa langkah): layar → pita. */
+export function uncurveX(xs: number, half: number, stretch: number): number {
+  let x = xs;
+  for (let k = 0; k < 6; k++) {
+    const nx = x / half;
+    const f = x * (1 + stretch * nx * nx) - xs;
+    const df = 1 + 3 * stretch * nx * nx;
+    x -= f / df;
+  }
+  return x;
+}
+
+/** Parameter lengkung dasar dan tambahan menurut kecepatan. */
+export const STRETCH = 0.16;
+export const STRETCH_VEL = 0.14;
+export const BOWL = 0.3;
+export const BOWL_VEL = 0.34;

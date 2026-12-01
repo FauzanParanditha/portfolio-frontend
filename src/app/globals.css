@@ -829,6 +829,41 @@
   }
 }
 
+/* Judul besar carousel beranda: huruf keluar/masuk topeng, bertahap. */
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .char-in {
+      animation: char-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .char-out {
+      animation: char-out 420ms cubic-bezier(0.7, 0, 0.84, 0) both;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .char-out {
+      display: none;
+    }
+  }
+}
+
+@keyframes char-in {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes char-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(-110%);
+  }
+}
+
 @keyframes index-swap {
   from {
     opacity: 0;
