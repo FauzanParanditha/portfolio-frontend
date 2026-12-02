@@ -1,6 +1,6 @@
 import type { ProcessVisualKind } from "@/content/process";
 import { cn } from "@/lib/utils";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /**
  * Visual tiap langkah "How I build": potongan ASLI dari repo backend
@@ -60,27 +60,12 @@ const S = ({ children }: { children: ReactNode }) => (
   <span className="text-peach">{children}</span>
 );
 
-/**
- * Kecepatan parallax isi panel (`--k`, lihat `.px-inner` di globals.css):
- * panel bersebelahan bergerak sedikit berbeda, jadi kartu terasa berlapis.
- */
-const depth = (k: number) => ({ "--k": k }) as CSSProperties;
-
 /** Blok kode. `wrap`: baris panjang dibungkus tampilan (isi tetap satu baris). */
-function Code({
-  children,
-  wrap,
-  k = 0,
-}: {
-  children: ReactNode;
-  wrap?: boolean;
-  k?: number;
-}) {
+function Code({ children, wrap }: { children: ReactNode; wrap?: boolean }) {
   return (
     <pre
-      style={depth(k)}
       className={cn(
-        "px px-inner overflow-hidden px-5 py-4 font-[inherit]",
+        "overflow-hidden px-5 py-4 font-[inherit]",
         wrap ? "break-all whitespace-pre-wrap" : "whitespace-pre",
       )}
     >
@@ -103,7 +88,7 @@ function Schema() {
     <div className="grid min-h-0 grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
       <div className="min-w-0 border-white/[0.08] max-sm:border-b sm:border-r">
         <Tab>migrations/</Tab>
-        <ol className="px px-inner px-5 py-4" style={depth(1)}>
+        <ol className="px-5 py-4">
           {MIGRATIONS.map((name, i) => (
             <li key={name} className="flex gap-3 truncate">
               <span className="text-dust tabular-nums">{i + 1}</span>
@@ -119,7 +104,7 @@ function Schema() {
       </div>
       <div className="min-w-0">
         <Tab>20251119024357_init_schema.sql</Tab>
-        <Code k={-1}>
+        <Code>
           <K>CREATE TABLE</K>
           {" tags (\n  id         uuid "}
           <K>PRIMARY KEY</K> <K>DEFAULT</K>
@@ -141,7 +126,7 @@ function Contract() {
     <div className="grid min-h-0 grid-cols-1 sm:grid-cols-2">
       <div className="min-w-0 border-white/[0.08] max-sm:border-b sm:border-r">
         <Tab>200 · docs/API-CONTRACT.md</Tab>
-        <Code k={1}>
+        <Code>
           {"{\n  "}
           <K>&quot;data&quot;</K>
           {": [ … ],\n  "}
@@ -167,7 +152,7 @@ function Contract() {
       </div>
       <div className="min-w-0">
         <Tab>4xx · 5xx · error envelope</Tab>
-        <Code k={-0.6}>
+        <Code>
           {"{\n  "}
           <K>&quot;error&quot;</K>
           {": {\n    "}
@@ -190,7 +175,7 @@ function Contract() {
         </Code>
       </div>
       <div className="min-w-0 border-t border-white/[0.08] sm:col-span-2">
-        <Code k={0.5}>
+        <Code>
           <C>{"// @Summary      Get public projects"}</C>
           {"\n"}
           <C>{"// @Success      200  {object}  ProjectsListResponse"}</C>
@@ -206,14 +191,14 @@ function Guard() {
   return (
     <div className="flex min-h-0 flex-col [&>*]:shrink-0">
       <Tab>internal/http/router.go</Tab>
-      <Code k={1}>
+      <Code>
         admin := api.Group(<S>&quot;/admin&quot;</S>){"\n"}admin.Use(middleware.
         <K>AuthJWT</K>(deps.Config, deps.Denylist))
         {"\n"}admin.Use(middleware.<K>RequireRole</K>(<S>&quot;admin&quot;</S>))
       </Code>
       <div className="border-t border-white/[0.08]">
         <Tab>internal/repository/project_repository.go</Tab>
-        <Code k={-0.5}>
+        <Code>
           q = q.Where(<S>`EXISTS ( … </S>
           <S>LOWER(t.name) = ?</S>
           <S>)`</S>, strings.ToLower(params.Tag))
@@ -221,7 +206,7 @@ function Guard() {
       </div>
       <div className="border-t border-white/[0.08]">
         <Tab>tests · go test -race ./...</Tab>
-        <Code k={0.8}>
+        <Code>
           <K>func</K> TestSemuaRouteBerpenjaga(t *testing.T)
           {"\n"}
           <K>func</K> TestAdminRouteRejectsNonAdmin(t *testing.T)
@@ -247,7 +232,7 @@ function Ship() {
     <div className="grid min-h-0 grid-cols-1 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <div className="min-w-0 border-white/[0.08] max-sm:border-b sm:border-r">
         <Tab>image.yml → update.sh</Tab>
-        <ol className="px px-inner relative px-5 py-4" style={depth(1)}>
+        <ol className="relative px-5 py-4">
           <span
             aria-hidden="true"
             className="bg-cream/15 absolute top-6 bottom-6 left-[1.6rem] w-px"
@@ -265,7 +250,7 @@ function Ship() {
       </div>
       <div className="min-w-0">
         <Tab>deploy/Dockerfile</Tab>
-        <Code wrap k={-1}>
+        <Code wrap>
           <K>ARG</K> RUNTIME_IMAGE=gcr.io/distroless/static-debian12:nonroot
           {"\n"}
           <K>FROM</K> ${"{RUNTIME_IMAGE}"}
