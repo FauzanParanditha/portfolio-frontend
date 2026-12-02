@@ -21,9 +21,15 @@ import type { CSSProperties, ReactNode } from "react";
  */
 export function HomeHero({
   projects,
+  marquee,
 }: {
   /** Ringkasan semua proyek untuk kalimat pencari. */
   projects: FinderProject[];
+  /**
+   * Pita berjalan di dasar hero. Dirender DI DALAM bagian hero supaya latar
+   * bara hero tetap terlihat di atas dan di bawah pita yang dimiringkan.
+   */
+  marquee?: ReactNode;
 }) {
   return (
     <section
@@ -90,6 +96,7 @@ export function HomeHero({
           <ProjectFinder projects={projects} />
         </Rise>
       </div>
+      {marquee ? <div className="pb-16 md:pb-24">{marquee}</div> : null}
     </section>
   );
 }

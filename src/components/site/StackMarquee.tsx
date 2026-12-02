@@ -7,6 +7,10 @@ import { Fragment } from "react";
  * Daftar ditulis dua kali agar putarannya mulus; salinan kedua disembunyikan
  * dari pembaca layar. Berhenti saat disentuh kursor, dan berubah menjadi
  * daftar diam yang terbungkus bila pengguna meminta gerak dikurangi.
+ *
+ * Pita krem dimiringkan sedikit (−2°) dan dipasang di dasar hero, jadi latar
+ * bara hero terlihat di atas dan di bawahnya. Pita dibuat lebih lebar dari
+ * layar supaya ujungnya terpotong tepi hero, bukan memperlihatkan sudut.
  */
 export function StackMarquee({ names }: { names: string[] }) {
   if (names.length === 0) return null;
@@ -34,7 +38,7 @@ export function StackMarquee({ names }: { names: string[] }) {
   return (
     <section
       aria-label="Technologies I work with"
-      className="marquee bg-cream text-ink border-ink/10 relative overflow-hidden border-b py-8 md:py-10"
+      className="marquee bg-cream text-ink relative -mx-[6vw] -rotate-2 overflow-hidden py-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.55)] md:py-8"
     >
       <div className="marquee-track">
         {row(false)}

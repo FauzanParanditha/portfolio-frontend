@@ -50,8 +50,10 @@ export default async function Home() {
 
   return (
     <SiteShell>
-      <HomeHero projects={index.finder} />
-      <StackMarquee names={tags.map((tag) => tag.name)} />
+      <HomeHero
+        projects={index.finder}
+        marquee={<StackMarquee names={tags.map((tag) => tag.name)} />}
+      />
       <WorkCarousel
         projects={featured}
         total={Math.max(index.total, featured.length)}
