@@ -32,7 +32,7 @@ const SMALL_TITLE_PX = 40;
  *
  *   1. Masuk: huruf judul raksasa naik dari topeng (sekali).
  *   2. Pembuka: judul raksasa, penanda SCROLL di kanan, dan teks pembuka
- *      tepat di bawah judul. Kartu bukti belum tampil.
+ *      tepat di bawah judul. Kartu bukti langkah 1 menunggu pudar di bawah.
  *   3. Judul mengecil (scale, origin kiri-atas) menjadi header kecil; teks
  *      pembuka memudar; kartu langkah 1 naik ke tempatnya; penghitung, meta,
  *      dan baris langkah muncul.
@@ -128,8 +128,10 @@ export function ProcessStage({
         const fill = ((f.step + 1) / n) * f.chrome;
         fillRef.current.style.transform = `scaleX(${fill.toFixed(4)})`;
       }
-      // Dek kartu naik ke tempatnya saat judul mengecil.
-      fade(deckRef.current, f.card, (1 - f.card) * 160);
+      // Dek kartu: di fase pembuka tampil pudar di bawah teks pembuka (mengisi
+      // ruang tanpa menempel ke judul), lalu naik ke tempatnya saat judul
+      // mengecil.
+      fade(deckRef.current, 0.16 + 0.84 * f.card, (1 - f.card) * 300);
       for (let i = 0; i < n; i++) {
         const p = cardPose(i, f.step);
         const card = cardRefs.current[i];
