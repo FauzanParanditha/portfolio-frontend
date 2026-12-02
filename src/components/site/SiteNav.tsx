@@ -18,10 +18,10 @@ import { useEffect, useState } from "react";
  * (disclosure, bukan modal: tanpa focus trap, Escape menutup).
  */
 const LINKS: { name: string; href: string; prefetch?: false }[] = [
-  // Satu pintu untuk karya: "Work" membuka indeks semua proyek. Bagian
-  // "Selected work" di beranda tetap ada, tapi tidak lagi punya tautan sendiri
-  // di navigasi supaya tidak ada dua menu yang menuju hal yang sama.
-  { name: "Work", href: "/projects" },
+  // Seragam dengan menu beranda lain: "Work" menuju bagian Selected work di
+  // beranda. Indeks semua proyek tetap terjangkau dari bagian itu
+  // ("All 12 projects").
+  { name: "Work", href: "/#work" },
   { name: "Stack", href: "/#stack" },
   { name: "Playground", href: "/playground", prefetch: false },
 ];
@@ -42,10 +42,11 @@ export function SiteNav() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // Tautan bagian beranda (`/#…`) tidak pernah "halaman aktif"; hanya
+  // tautan ke halaman sungguhan (mis. /playground) yang bisa.
   const isCurrent = (href: string) =>
-    href === "/projects"
-      ? pathname === "/projects" || pathname?.startsWith("/projects/")
-      : false;
+    !href.includes("#") &&
+    (pathname === href || Boolean(pathname?.startsWith(href + "/")));
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-4 sm:px-4">

@@ -214,18 +214,26 @@ describe("SiteNav", () => {
     );
   });
 
-  it("Work dan Projects menjadi satu tautan: Work → /projects, aktif di halaman detail", () => {
+  it("Work seragam dengan menu beranda lain: → /#work, tanpa menu Projects terpisah", () => {
     pathname.value = "/projects/payhub";
     render(<SiteNav />);
     const work = screen.getAllByRole("link", { name: "Work" });
-    work.forEach((link) => expect(link).toHaveAttribute("href", "/projects"));
+    work.forEach((link) => expect(link).toHaveAttribute("href", "/#work"));
     expect(
       screen.queryByRole("link", { name: "Projects" }),
     ).not.toBeInTheDocument();
-    const current = work.filter(
-      (link) => link.getAttribute("aria-current") === "page",
-    );
-    expect(current.length).toBeGreaterThan(0);
+    // Tautan bagian beranda bukan "halaman aktif".
+    work.forEach((link) => expect(link).not.toHaveAttribute("aria-current"));
+    pathname.value = "/";
+  });
+
+  it("tautan ke halaman sungguhan (Playground) bertanda aktif di halamannya", () => {
+    pathname.value = "/playground";
+    render(<SiteNav />);
+    const playground = screen.getAllByRole("link", { name: "Playground" });
+    expect(
+      playground.some((l) => l.getAttribute("aria-current") === "page"),
+    ).toBe(true);
     pathname.value = "/";
   });
 });

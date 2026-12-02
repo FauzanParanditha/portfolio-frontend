@@ -20,11 +20,11 @@ describe("Footer", () => {
     ).toBeInTheDocument();
   });
 
-  it("Work dan All projects menjadi satu tautan: Work → /projects", () => {
+  it("Work seragam dengan navigasi atas: → /#work, tanpa All projects terpisah", () => {
     render(<Footer />);
     expect(screen.getByRole("link", { name: "Work" })).toHaveAttribute(
       "href",
-      "/projects",
+      "/#work",
     );
     expect(
       screen.queryByRole("link", { name: "All projects" }),

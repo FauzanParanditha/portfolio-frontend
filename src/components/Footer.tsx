@@ -43,8 +43,8 @@ export const Footer = () => {
   ];
 
   const quickLinks = [
-    // Sama dengan navigasi atas: satu tautan "Work" ke indeks semua proyek.
-    { name: "Work", href: "/projects" },
+    // Sama dengan navigasi atas: "Work" menuju bagian Selected work di beranda.
+    { name: "Work", href: "/#work" },
     { name: "Stack", href: "/#stack" },
     { name: "Contact", href: "/#contact" },
   ];
