@@ -112,7 +112,7 @@ describe("ProcessSteps", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("panel menempel: gulir → judul mengecil, penghitung, langkah aktif, jeda, slide", () => {
+  it("panel menempel: gulir → judul mengecil, penghitung, langkah aktif, jeda, kartu", () => {
     render(<ProcessSteps />);
     const counter = screen.getByTestId("process-counter");
     const title = document.getElementById("process-title")!;
@@ -130,9 +130,12 @@ describe("ProcessSteps", () => {
     gulir(1 + 2);
     expect(counter).toHaveAttribute("data-value", "03-04");
     expect(aktif()).toBe("Every door locked and tested");
-    const slides = panel().querySelectorAll<HTMLElement>("[data-slide]");
-    expect(slides[2].style.transform).toContain("translate3d(0.000%");
-    expect(slides[3].style.transform).toContain("translate3d(100.000%");
+    const cards = panel().querySelectorAll<HTMLElement>("[data-card]");
+    expect(cards[2].style.transform).toContain("translate3d(0.00%");
+    expect(cards[2].style.visibility).toBe("visible");
+    expect(cards[3].style.visibility).toBe("hidden");
+    // Latar panel tidak bergerak: tidak ada lapisan layar penuh yang digeser.
+    expect(panel().querySelector("[data-slide]")).toBeNull();
     // Langkah sebelumnya keluar ke atas, berikutnya menunggu di bawah.
     expect(panel().querySelectorAll("[data-step-state=before]").length).toBe(2);
     expect(panel().querySelectorAll("[data-step-state=after]").length).toBe(1);
@@ -140,7 +143,7 @@ describe("ProcessSteps", () => {
     // Jeda: 10% melewati langkah 3, tetap langkah 3 dan slide 4 belum masuk.
     gulir(1 + 2.1);
     expect(counter).toHaveAttribute("data-value", "03-04");
-    expect(slides[3].style.transform).toContain("translate3d(100.000%");
+    expect(cards[3].style.visibility).toBe("hidden");
 
     // Akhir (ekor): langkah 4 ditahan.
     gulir(1 + 3 + 0.4);
@@ -154,7 +157,7 @@ describe("ProcessSteps", () => {
       within(stage as HTMLElement).getAllByRole("heading", { level: 2 }),
     ).toHaveLength(1);
     expect(
-      stage.querySelector("[data-slide]")?.closest("[aria-hidden=true]"),
+      stage.querySelector("[data-card]")?.closest("[aria-hidden=true]"),
     ).not.toBeNull();
     expect(container.querySelector("section")).toHaveAttribute(
       "aria-label",

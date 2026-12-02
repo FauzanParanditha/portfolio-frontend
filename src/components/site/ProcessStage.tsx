@@ -5,10 +5,9 @@ import type { ProcessStep } from "@/content/process";
 import { lerpFactor } from "@/lib/helix";
 import {
   activeStep,
+  cardPose,
   containerSvh,
   frameAt,
-  slideCovered,
-  slideOffset,
 } from "@/lib/processMotion";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight } from "lucide-react";
@@ -16,41 +15,30 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Faktor lerp visual per bingkai 60 fps (penghalusan ala guliran halus). */
-const SMOOTH = 0.12;
+const SMOOTH = 0.16;
 /** Ukuran header kecil judul setelah mengecil (px). */
 const SMALL_TITLE_PX = 40;
-/** Geser berlawanan media di dalam slide yang sedang masuk (px). */
-const MEDIA_SHIFT = 80;
-
-/**
- * Nada latar per langkah: cahaya bara di tempat berbeda, supaya tiap slide
- * terasa sebagai "layar" sendiri.
- */
-const SLIDE_BG = [
-  "radial-gradient(60% 70% at 78% 40%, rgba(255,90,31,0.32), transparent 70%), radial-gradient(50% 60% at 10% 100%, rgba(122,40,8,0.7), transparent 70%), #160c07",
-  "radial-gradient(60% 70% at 25% 30%, rgba(255,125,58,0.28), transparent 70%), radial-gradient(60% 60% at 95% 95%, rgba(122,40,8,0.8), transparent 70%), #1d0e07",
-  "radial-gradient(70% 60% at 70% 90%, rgba(255,90,31,0.36), transparent 70%), radial-gradient(40% 50% at 0% 0%, rgba(255,201,163,0.08), transparent 70%), #140a06",
-  "radial-gradient(60% 70% at 50% 20%, rgba(255,125,58,0.3), transparent 70%), radial-gradient(70% 60% at 100% 100%, rgba(122,40,8,0.75), transparent 70%), #241209",
-];
 
 /**
  * "How I build" sebagai panel menempel (lg+, gerak tidak dikurangi).
  *
- * Kontainer tinggi + panel `sticky top-0 h-svh`. Posisi gulir halaman adalah
- * satu-satunya sumber: `u` (layar yang sudah digulir di dalam kontainer)
- * dihaluskan dengan lerp per rAF, lalu `frameAt(u)` (lib/processMotion)
- * memberi semua nilai gerak. Nilai ditulis LANGSUNG ke gaya elemen — React
- * hanya dirender ulang saat langkah aktif berganti (penghitung, teks).
+ * Kontainer tinggi + panel `sticky top-0 h-svh` dengan SATU latar diam (tinta
+ * + satu cahaya bara statis). Posisi gulir halaman adalah satu-satunya
+ * sumber: `u` (layar yang sudah digulir di dalam kontainer) dihaluskan dengan
+ * lerp per rAF, lalu `frameAt(u)` dan `cardPose` (lib/processMotion) memberi
+ * nilai gerak. Yang ditulis per bingkai HANYA `transform` dan `opacity` —
+ * tanpa filter, tanpa bayangan yang bergerak, tanpa lapisan layar penuh yang
+ * digeser. React dirender ulang hanya saat langkah aktif berganti.
  *
- *   1. Masuk: huruf judul raksasa naik dari topeng (sekali, saat bagian
- *      mendekati layar).
- *   2. Pembuka: judul raksasa + penanda SCROLL + teks pembuka; lalu judul
- *      mengecil (transform: scale, origin kiri-atas) menjadi header kecil.
- *   3. Penghitung, meta, dan baris langkah muncul dari blur.
- *   4. Pindah langkah: slide berikutnya masuk dari kanan menutupi yang
- *      sekarang; kartu bukti di dalamnya bergeser berlawanan (parallax dalam
- *      bingkai). Teks langkah berganti: lama naik keluar, baru dari bawah
- *      (arahnya mengikuti arah gulir, karena posisi relatif ke langkah aktif).
+ *   1. Masuk: huruf judul raksasa naik dari topeng (sekali).
+ *   2. Pembuka: judul raksasa, penanda SCROLL di kanan, dan teks pembuka
+ *      tepat di bawah judul. Kartu bukti belum tampil.
+ *   3. Judul mengecil (scale, origin kiri-atas) menjadi header kecil; teks
+ *      pembuka memudar; kartu langkah 1 naik ke tempatnya; penghitung, meta,
+ *      dan baris langkah muncul.
+ *   4. Pindah langkah: kartu berikutnya masuk dari kanan menutupi kartu
+ *      sekarang, yang keluar ke kiri sambil mengecil dan memudar; isi kartu
+ *      bergeser berlawanan. Teks langkah lama naik keluar, baru dari bawah.
  *
  * Semua isi keempat langkah tetap ada di DOM (daftar berurutan) untuk
  * pembaca layar; yang tidak aktif hanya disembunyikan secara visual.
@@ -74,11 +62,13 @@ export function ProcessStage({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
-  const chromeRefs = useRef<(HTMLElement | null)[]>([]);
+  const metaRef = useRef<HTMLDivElement>(null);
+  const counterRef = useRef<HTMLParagraphElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
-  const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const mediaRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const scrimRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const deckRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const innerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -94,21 +84,26 @@ export function ProcessStage({
       const t = titleRef.current;
       if (!t) return;
       const fs = parseFloat(getComputedStyle(t).fontSize) || 200;
-      // Judul raksasa minimal 6rem (clamp di kelasnya); batas bawah ini
-      // hanya menjaga bila ukuran belum terbaca.
+      // Judul raksasa minimal 6rem (clamp di kelasnya); batas bawah ini hanya
+      // menjaga bila ukuran belum terbaca.
       small = SMALL_TITLE_PX / Math.max(fs, 96);
       // Meta + tautan duduk tepat di kanan header kecil.
-      const metaEl = chromeRefs.current[0];
-      if (metaEl)
-        metaEl.style.left = `${Math.round(t.offsetWidth * small + 28)}px`;
+      const m = metaRef.current;
+      if (m) m.style.left = `${Math.round(t.offsetWidth * small + 28)}px`;
     };
 
     const read = () => {
       const rect = box.getBoundingClientRect();
       const vh = window.innerHeight || 1;
-      // Huruf judul naik sekali saat bagian mendekati layar.
       if (rect.top < vh * 0.7) titleRef.current?.setAttribute("data-in", "");
       return Math.max(0, -rect.top / vh);
+    };
+
+    /** Muncul/hilang dengan opacity + translateY saja. */
+    const fade = (el: HTMLElement | null, o: number, dy: number) => {
+      if (!el) return;
+      el.style.opacity = o.toFixed(3);
+      el.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
     };
 
     const paint = (u: number) => {
@@ -119,44 +114,37 @@ export function ProcessStage({
         t.style.transform = `scale(${s.toFixed(4)})`;
       }
       if (cueRef.current) cueRef.current.style.opacity = f.cue.toFixed(3);
-      const introEl = introRef.current;
-      if (introEl) {
-        introEl.style.opacity = f.intro.toFixed(3);
-        introEl.style.transform = `translate3d(0, ${((1 - f.intro) * -14).toFixed(1)}px, 0)`;
-        introEl.style.filter =
-          f.intro < 0.999 ? `blur(${((1 - f.intro) * 12).toFixed(1)}px)` : "";
-        introEl.style.visibility = f.intro < 0.02 ? "hidden" : "visible";
-      }
-      chromeRefs.current.forEach((el, k) => {
-        if (!el) return;
-        el.style.opacity = f.chrome.toFixed(3);
-        el.style.transform = `translate3d(0, ${((1 - f.chrome) * 14).toFixed(1)}px, 0)`;
-        el.style.filter =
-          f.chrome < 0.999 ? `blur(${((1 - f.chrome) * 12).toFixed(1)}px)` : "";
-        // Hanya meta (berisi tautan) yang dikeluarkan dari urutan fokus saat
-        // tak terlihat. Baris langkah tetap terbaca pembaca layar.
-        if (k === 0)
-          el.style.visibility = f.chrome < 0.02 ? "hidden" : "visible";
-      });
+      fade(introRef.current, f.intro, (1 - f.intro) * -16);
+      if (introRef.current)
+        introRef.current.style.visibility =
+          f.intro < 0.02 ? "hidden" : "visible";
+      fade(metaRef.current, f.chrome, (1 - f.chrome) * 10);
+      if (metaRef.current)
+        metaRef.current.style.visibility =
+          f.chrome < 0.02 ? "hidden" : "visible";
+      fade(counterRef.current, f.chrome, (1 - f.chrome) * 10);
+      fade(rowRef.current, f.chrome, (1 - f.chrome) * 16);
       if (fillRef.current) {
         const fill = ((f.step + 1) / n) * f.chrome;
         fillRef.current.style.transform = `scaleX(${fill.toFixed(4)})`;
       }
+      // Dek kartu naik ke tempatnya saat judul mengecil.
+      fade(deckRef.current, f.card, (1 - f.card) * 160);
       for (let i = 0; i < n; i++) {
-        const x = slideOffset(i, f.step);
-        const c = slideCovered(i, f.step);
-        const slide = slideRefs.current[i];
-        if (slide) {
-          slide.style.transform = `translate3d(${(x * 100).toFixed(3)}%, 0, 0)`;
-          slide.style.visibility = x >= 1 || c >= 1 ? "hidden" : "visible";
+        const p = cardPose(i, f.step);
+        const card = cardRefs.current[i];
+        if (card) {
+          card.style.visibility = p.visible ? "visible" : "hidden";
+          if (p.visible) {
+            card.style.transform = `translate3d(${p.x.toFixed(2)}%, 0, 0) scale(${p.scale.toFixed(4)})`;
+            card.style.opacity = p.opacity.toFixed(3);
+            card.style.zIndex = String(p.z);
+          }
         }
-        const media = mediaRefs.current[i];
-        if (media) {
-          const shift = -x * MEDIA_SHIFT - c * (MEDIA_SHIFT / 2);
-          media.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
+        const inner = innerRefs.current[i];
+        if (inner && p.visible) {
+          inner.style.transform = `translate3d(${p.inner.toFixed(1)}px, 0, 0)`;
         }
-        const scrim = scrimRefs.current[i];
-        if (scrim) scrim.style.opacity = (c * 0.6).toFixed(3);
       }
       const a = activeStep(f.step, n);
       if (a !== shown) {
@@ -209,38 +197,47 @@ export function ProcessStage({
       className="relative"
       style={{ height: `${containerSvh(n)}svh` }}
     >
-      <div className="sticky top-0 h-svh overflow-hidden">
-        {/* Slide layar penuh per langkah; kartu bukti sebagai "media". */}
-        <div aria-hidden="true" className="absolute inset-0">
-          {steps.map((step, i) => (
-            <div
-              key={step.label}
-              ref={(el) => {
-                slideRefs.current[i] = el;
-              }}
-              data-slide={i}
-              className="absolute inset-0 overflow-hidden shadow-[-40px_0_80px_rgba(0,0,0,0.45)] will-change-transform"
-              style={{ background: SLIDE_BG[i % SLIDE_BG.length], zIndex: i }}
-            >
+      <div className="bg-ink sticky top-0 h-svh overflow-hidden">
+        {/* Latar diam: satu cahaya bara statis. Tidak bergerak, tidak
+            berganti — tidak ada sambungan antarlangkah. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(55% 60% at 62% 48%, rgba(255,90,31,0.2), transparent 70%), radial-gradient(45% 55% at 8% 100%, rgba(122,40,8,0.55), transparent 70%)",
+          }}
+        />
+
+        {/* Dek kartu bukti: satu-satunya yang bergerak menyamping. */}
+        <div
+          ref={deckRef}
+          aria-hidden="true"
+          className="absolute inset-x-0 top-[19%] bottom-[32%] opacity-0"
+        >
+          <div className="relative mx-auto h-full w-[min(72%,62rem)]">
+            {steps.map((step, i) => (
               <div
+                key={step.label}
                 ref={(el) => {
-                  mediaRefs.current[i] = el;
+                  cardRefs.current[i] = el;
                 }}
-                className="absolute inset-x-0 top-[17%] bottom-[31%] mx-auto flex w-[min(74%,64rem)] items-center will-change-transform"
+                data-card={i}
+                className="absolute inset-0 flex items-center will-change-transform"
+                style={{ visibility: i === 0 ? "visible" : "hidden" }}
               >
-                <div className="w-full">{visuals[i]}</div>
+                <div className="w-full overflow-hidden rounded-[1.5rem] shadow-[0_40px_80px_-40px_rgba(255,90,31,0.35)]">
+                  <div
+                    ref={(el) => {
+                      innerRefs.current[i] = el;
+                    }}
+                  >
+                    {visuals[i]}
+                  </div>
+                </div>
               </div>
-              {/* Scrim: teks di baris bawah tetap terbaca; makin gelap saat
-                  slide ini tertutup slide berikutnya. */}
-              <div className="from-ink via-ink/70 pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t to-transparent" />
-              <div
-                ref={(el) => {
-                  scrimRefs.current[i] = el;
-                }}
-                className="bg-ink pointer-events-none absolute inset-0 opacity-0"
-              />
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         {/* Lapisan teks. Di bawah pil navigasi (pt ±96 px). */}
@@ -250,7 +247,7 @@ export function ProcessStage({
               <h2
                 ref={titleRef}
                 id="process-title"
-                className="process-title text-cream origin-top-left text-[clamp(6rem,14.5vw,14rem)] leading-[0.86] font-semibold tracking-[-0.055em] whitespace-nowrap will-change-transform"
+                className="process-title text-cream origin-top-left text-[clamp(6rem,13vw,12.5rem)] leading-[0.86] font-semibold tracking-[-0.055em] whitespace-nowrap will-change-transform"
               >
                 {Array.from("How I build").map((ch, i) => (
                   <span
@@ -268,12 +265,31 @@ export function ProcessStage({
                 ))}
                 <span className="sr-only">How I build</span>
               </h2>
+
+              {/* Pembuka: tepat di bawah judul raksasa, satu kelompok. */}
+              <div ref={introRef} className="mt-6 max-w-2xl">
+                <p className="text-cream/85 text-lg leading-relaxed">{intro}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+                  <p className="text-dust font-mono text-[12px] tracking-[0.14em] uppercase">
+                    {meta.join(" · ")}
+                  </p>
+                  <a
+                    href={repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-ember-hot hover:text-peach focus-visible:outline-ember inline-flex min-h-11 items-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    Read the backend on GitHub
+                    <ArrowUpRight aria-hidden="true" className="size-4" />
+                  </a>
+                </div>
+              </div>
+
               {/* Meta + tautan: muncul di samping header kecil. */}
               <div
-                ref={(el) => {
-                  chromeRefs.current[0] = el;
-                }}
+                ref={metaRef}
                 className="absolute top-0 left-64 flex h-[36px] items-center gap-6 opacity-0"
+                style={{ visibility: "hidden" }}
               >
                 <p className="text-dust font-mono text-[12px] tracking-[0.14em] whitespace-nowrap uppercase">
                   {meta.join(" · ")}
@@ -302,9 +318,7 @@ export function ProcessStage({
 
             {/* Penghitung odometer. */}
             <p
-              ref={(el) => {
-                chromeRefs.current[1] = el;
-              }}
+              ref={counterRef}
               aria-hidden="true"
               data-testid="process-counter"
               data-value={`${pad(active + 1)}-${pad(n)}`}
@@ -316,93 +330,67 @@ export function ProcessStage({
             </p>
           </div>
 
-          <div className="relative mt-auto">
-            {/* Pembuka (fase awal): paragraf, meta, tautan. */}
-            <div ref={introRef} className="absolute bottom-0 left-0 max-w-2xl">
-              <p className="text-cream/85 text-lg leading-relaxed">{intro}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
-                <p className="text-dust font-mono text-[12px] tracking-[0.14em] uppercase">
-                  {meta.join(" · ")}
-                </p>
-                <a
-                  href={repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-ember-hot hover:text-peach focus-visible:outline-ember inline-flex min-h-11 items-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                  Read the backend on GitHub
-                  <ArrowUpRight aria-hidden="true" className="size-4" />
-                </a>
-              </div>
-            </div>
-
-            {/* Baris langkah: garis kemajuan + keempat langkah (yang tidak
-                aktif disembunyikan secara visual, tetap ada untuk pembaca
-                layar). */}
+          {/* Baris langkah: garis kemajuan + keempat langkah (yang tidak
+              aktif disembunyikan secara visual, tetap ada untuk pembaca
+              layar). */}
+          <div ref={rowRef} className="mt-auto opacity-0">
             <div
-              ref={(el) => {
-                chromeRefs.current[2] = el;
-              }}
-              className="opacity-0"
+              aria-hidden="true"
+              className="bg-cream/20 h-px w-full overflow-hidden"
             >
               <div
-                aria-hidden="true"
-                className="bg-cream/20 h-px w-full overflow-hidden"
-              >
-                <div
-                  ref={fillRef}
-                  className="bg-ember h-full origin-left"
-                  style={{ transform: "scaleX(0)" }}
-                />
-              </div>
-              <ol aria-label="Steps" className="mt-6 grid">
-                {steps.map((step, i) => {
-                  const state =
-                    i === active ? "active" : i < active ? "before" : "after";
-                  return (
-                    <li
-                      key={step.label}
-                      data-step-state={state}
-                      className={cn(
-                        "col-start-1 row-start-1 grid grid-cols-12 gap-10 transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                        state === "active" && "opacity-100",
-                        state === "before" &&
-                          "pointer-events-none -translate-y-3.5 opacity-0 blur-[12px]",
-                        state === "after" &&
-                          "pointer-events-none translate-y-3.5 opacity-0 blur-[12px]",
-                      )}
-                    >
-                      <div className="col-span-5">
-                        <p className="text-ember-hot font-mono text-[12px] tracking-[0.14em] uppercase">
-                          {pad(i + 1)} / {pad(n)} &nbsp;[ {step.label} ]
-                        </p>
-                        <h3 className="text-cream mt-3 text-[clamp(1.75rem,2.6vw,2.6rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-balance">
-                          {step.title}
-                        </h3>
-                      </div>
-                      <div className="col-span-7">
-                        <p className="text-cream/85 text-[16px] leading-relaxed">
-                          {step.body}
-                        </p>
-                        <ul
-                          className="mt-4 flex flex-wrap gap-2"
-                          aria-label="Deliverables"
-                        >
-                          {step.deliverables.map((d) => (
-                            <li
-                              key={d}
-                              className="border-cream/20 text-cream/90 rounded-full border bg-white/[0.04] px-3 py-1 text-[13px]"
-                            >
-                              {d}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+                ref={fillRef}
+                className="bg-ember h-full origin-left"
+                style={{ transform: "scaleX(0)" }}
+              />
             </div>
+            <ol aria-label="Steps" className="mt-6 grid">
+              {steps.map((step, i) => {
+                const state =
+                  i === active ? "active" : i < active ? "before" : "after";
+                return (
+                  <li
+                    key={step.label}
+                    data-step-state={state}
+                    className={cn(
+                      "col-start-1 row-start-1 grid grid-cols-12 gap-10 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
+                      state === "active" && "opacity-100",
+                      state === "before" &&
+                        "pointer-events-none -translate-y-3 opacity-0",
+                      state === "after" &&
+                        "pointer-events-none translate-y-3 opacity-0",
+                    )}
+                  >
+                    <div className="col-span-5">
+                      <p className="text-ember-hot font-mono text-[12px] tracking-[0.14em] uppercase">
+                        {pad(i + 1)} / {pad(n)} &nbsp;[ {step.label} ]
+                      </p>
+                      <h3 className="text-cream mt-3 text-[clamp(1.75rem,2.6vw,2.6rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-balance">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <div className="col-span-7">
+                      <p className="text-cream/85 text-[16px] leading-relaxed">
+                        {step.body}
+                      </p>
+                      <ul
+                        className="mt-4 flex flex-wrap gap-2"
+                        aria-label="Deliverables"
+                      >
+                        {step.deliverables.map((d) => (
+                          <li
+                            key={d}
+                            className="border-cream/20 text-cream/90 rounded-full border bg-white/[0.04] px-3 py-1 text-[13px]"
+                          >
+                            {d}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </div>
       </div>

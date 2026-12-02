@@ -5,8 +5,7 @@ import {
   containerSvh,
   frameAt,
   INTRO,
-  slideCovered,
-  slideOffset,
+  cardPose,
 } from "./processMotion";
 
 describe("processMotion", () => {
@@ -39,12 +38,27 @@ describe("processMotion", () => {
     expect(activeStep(7, 4)).toBe(3);
   });
 
-  it("slide masuk dari kanan dan tertutup oleh yang berikutnya", () => {
-    expect(slideOffset(0, 0)).toBe(0);
-    expect(slideOffset(2, 1)).toBe(1); // masih di kanan
-    expect(slideOffset(2, 1.5)).toBeCloseTo(0.5);
-    expect(slideOffset(2, 2)).toBe(0);
-    expect(slideCovered(1, 1.25)).toBeCloseTo(0.25);
-    expect(slideCovered(1, 0.5)).toBe(0);
+  it("kartu: berikutnya masuk dari kanan, sekarang keluar ke kiri sambil mengecil dan memudar", () => {
+    expect(cardPose(1, 1)).toMatchObject({
+      x: 0,
+      scale: 1,
+      opacity: 1,
+      visible: true,
+    });
+    const masuk = cardPose(2, 1.5);
+    expect(masuk.x).toBeCloseTo(80);
+    expect(masuk.inner).toBeLessThan(0); // isi bergeser berlawanan
+    expect(masuk.z).toBeGreaterThan(cardPose(1, 1.5).z); // menutupi
+    const keluar = cardPose(1, 1.5);
+    expect(keluar.x).toBeLessThan(0);
+    expect(keluar.scale).toBeLessThan(1);
+    expect(keluar.opacity).toBeLessThan(1);
+    expect(cardPose(3, 1).visible).toBe(false);
+    expect(cardPose(0, 1).visible).toBe(false);
+  });
+
+  it("pembuka: kartu belum tampil, lalu naik ke tempatnya", () => {
+    expect(frameAt(0, 4).card).toBe(0);
+    expect(frameAt(INTRO, 4).card).toBe(1);
   });
 });

@@ -37,6 +37,8 @@ export function smooth(a: number, b: number, x: number): number {
 export interface ProcessFrame {
   /** 0 = judul raksasa, 1 = header kecil. */
   shrink: number;
+  /** Kartu bukti naik ke tempatnya (0 = belum tampil, 1 = di tempat). */
+  card: number;
   /** Penanda "SCROLL" di samping judul raksasa. */
   cue: number;
   /** Teks pembuka (paragraf, meta, tautan) di fase pembuka. */
@@ -53,8 +55,9 @@ export function frameAt(u: number, n: number): ProcessFrame {
   const raw = Math.min(n - 1, Math.max(0, u - INTRO));
   return {
     shrink: smooth(0.32, 0.92, i),
+    card: smooth(0.62, 1, i),
     cue: 1 - smooth(0.2, 0.45, i),
-    intro: 1 - smooth(0.5, 0.78, i),
+    intro: 1 - smooth(0.42, 0.66, i),
     chrome: smooth(0.78, 1, i),
     step: plateau(raw, STEP_STILL),
   };
@@ -65,15 +68,58 @@ export function activeStep(step: number, n: number): number {
   return Math.min(n - 1, Math.max(0, Math.round(step)));
 }
 
-/**
- * Seberapa jauh slide `i` masih di luar layar (1 = sepenuhnya di kanan,
- * 0 = menutupi layar). Slide pertama selalu 0.
- */
-export function slideOffset(i: number, step: number): number {
-  return i === 0 ? 0 : clamp01(i - step);
+export interface CardPose {
+  /** Geser horizontal, dalam persen lebar kartu. */
+  x: number;
+  scale: number;
+  opacity: number;
+  /** Geser isi kartu (px), berlawanan dengan arah kartu: parallax. */
+  inner: number;
+  /** Kartu di atas tumpukan (yang sedang masuk). */
+  z: number;
+  visible: boolean;
 }
 
-/** Seberapa jauh slide `i` sudah tertutup slide berikutnya (0…1). */
-export function slideCovered(i: number, step: number): number {
-  return clamp01(step - i);
+/** Jarak geser isi kartu (px) saat kartu masuk. */
+export const INNER_SHIFT = 56;
+
+/**
+ * Pose kartu bukti `i` untuk posisi langkah `step`. Hanya kartu yang bergerak
+ * (latar panel diam):
+ *   - kartu berikutnya (0 < d ≤ 1) masuk dari kanan, menutupi kartu sekarang;
+ *   - kartu sekarang (−1 ≤ d < 0) keluar ke kiri sambil sedikit mengecil dan
+ *     memudar;
+ *   - isi kartu bergeser berlawanan arah (parallax di dalam bingkai).
+ */
+export function cardPose(i: number, step: number): CardPose {
+  const d = i - step;
+  if (d >= 1 || d <= -1) {
+    return {
+      x: d > 0 ? 160 : -40,
+      scale: 1,
+      opacity: 0,
+      inner: 0,
+      z: 0,
+      visible: false,
+    };
+  }
+  if (d >= 0) {
+    return {
+      x: d * 160,
+      scale: 1,
+      opacity: 1,
+      inner: -d * INNER_SHIFT,
+      z: 2,
+      visible: true,
+    };
+  }
+  const e = -d;
+  return {
+    x: -e * 40,
+    scale: 1 - e * 0.12,
+    opacity: Math.max(0, 1 - e * 1.4),
+    inner: e * (INNER_SHIFT / 2),
+    z: 1,
+    visible: e < 0.72,
+  };
 }
