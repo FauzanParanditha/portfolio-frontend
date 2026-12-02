@@ -172,3 +172,35 @@ export const STRETCH = 0.16;
 export const STRETCH_VEL = 0.14;
 export const BOWL = 0.3;
 export const BOWL_VEL = 0.34;
+
+/**
+ * Intro saat bagian Work pertama kali masuk layar: pita berputar cepat ke
+ * kanan satu putaran penuh lalu melambat dan berhenti di proyek pertama.
+ *
+ * Mengembalikan offset (dalam kartu) yang DITAMBAHKAN ke posisi visual:
+ * mulai `loops × n` (pita melingkar, jadi tampak sama dengan 0) dan meluruh
+ * ke 0 dengan ease-out quint — cepat di awal, mendarat pelan. Posisi yang
+ * menurun berarti kartu bergerak ke KANAN.
+ */
+export const INTRO_MS = 1700;
+export function introOffset(
+  elapsedMs: number,
+  n: number,
+  durationMs = INTRO_MS,
+  loops = 1,
+): number {
+  if (n <= 1 || elapsedMs >= durationMs) return 0;
+  const t = Math.max(0, elapsedMs) / durationMs;
+  const eased = 1 - Math.pow(1 - t, 5);
+  return loops * n * (1 - eased);
+}
+
+/**
+ * Posisi `pos` dibawa ke salinan terdekat dari `target` di pita melingkar
+ * (selisih di rentang [−n/2, n/2)). Dipakai saat intro dibatalkan: posisi
+ * yang sedang tampak diteruskan tanpa lompatan dan tanpa memutar ulang.
+ */
+export function nearestWrap(pos: number, target: number, n: number): number {
+  if (n <= 0) return pos;
+  return target + (mod(pos - target + n / 2, n) - n / 2);
+}

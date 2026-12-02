@@ -5,6 +5,9 @@ import {
   bendFromVelocity,
   curve,
   dragVelocity,
+  INTRO_MS,
+  introOffset,
+  nearestWrap,
   releaseTarget,
   scrollForProgress,
   stageScale,
@@ -79,5 +82,39 @@ describe("carousel — fisika", () => {
     expect(stageScale(1920, 476 * 0.8)).toBeCloseTo(0.8);
     expect(scrollForProgress(2, 450)).toBe(900);
     expect(scrollForProgress(-1, 450)).toBe(0);
+  });
+});
+
+describe("introOffset", () => {
+  it("mulai satu putaran penuh, meluruh monoton ke 0, berhenti tepat di akhir", () => {
+    expect(introOffset(0, 6)).toBe(6);
+    let prev = Infinity;
+    for (let t = 0; t <= INTRO_MS; t += 50) {
+      const v = introOffset(t, 6);
+      expect(v).toBeLessThanOrEqual(prev);
+      expect(v).toBeGreaterThanOrEqual(0);
+      prev = v;
+    }
+    expect(introOffset(INTRO_MS, 6)).toBe(0);
+    expect(introOffset(INTRO_MS + 500, 6)).toBe(0);
+  });
+
+  it("cepat di awal, pelan di akhir (ease-out)", () => {
+    const awal = introOffset(0, 6) - introOffset(INTRO_MS * 0.1, 6);
+    const akhir =
+      introOffset(INTRO_MS * 0.8, 6) - introOffset(INTRO_MS * 0.9, 6);
+    expect(awal).toBeGreaterThan(akhir * 20);
+  });
+
+  it("tanpa intro untuk satu proyek", () => {
+    expect(introOffset(0, 1)).toBe(0);
+  });
+});
+
+describe("nearestWrap", () => {
+  it("membawa posisi ke salinan terdekat dari target di pita melingkar", () => {
+    expect(nearestWrap(5.6, 0, 6)).toBeCloseTo(-0.4);
+    expect(nearestWrap(2.2, 0, 6)).toBeCloseTo(2.2);
+    expect(nearestWrap(-4.5, 1, 6)).toBeCloseTo(1.5);
   });
 });

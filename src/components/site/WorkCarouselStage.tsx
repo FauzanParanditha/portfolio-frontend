@@ -11,6 +11,8 @@ import {
   STRETCH,
   activeIndex,
   dragVelocity,
+  introOffset,
+  nearestWrap,
   pitch,
   releaseTarget,
   scrollForProgress,
@@ -115,6 +117,12 @@ export function WorkCarouselStage({
     startP: 0,
     moved: 0,
     samples: [] as { pos: number; t: number }[],
+    /** Intro: waktu mulai (0 = tidak berjalan), sudah diputar, offset kini. */
+    introStart: 0,
+    introPlayed: false,
+    offset: 0,
+    /** Posisi yang terakhir DIGAMBAR (visual + offset intro). */
+    drawn: 0,
   });
 
   /** Geometri kontainer: puncak (px dokumen) dan jarak gulir per proyek. */
@@ -141,13 +149,18 @@ export function WorkCarouselStage({
   /** Gambar satu bingkai: WebGL bila siap, selain itu pita DOM. */
   const paint = useCallback(() => {
     const S = st.current;
-    if (renderer.current) renderer.current.draw(S.visual, S.vel);
+    // Yang digambar = posisi gulir (visual) + offset intro. Judul, penghitung,
+    // dan aria-live tetap mengikuti `visual`, jadi tidak berkedip melewati
+    // semua proyek selama intro berputar.
+    const pos = S.visual + S.offset;
+    S.drawn = pos;
+    if (renderer.current) renderer.current.draw(pos, S.vel);
     else {
       const { pitch: step } = stageMetrics();
       for (let i = 0; i < n; i++) {
         const el = domCards.current[i];
         if (!el) continue;
-        const d = wrapOffset(i, S.visual, n);
+        const d = wrapOffset(i, pos, n);
         el.style.transform = `translate3d(${(d * step).toFixed(1)}px, 0, 0)`;
         el.style.visibility = Math.abs(d) > 2.5 ? "hidden" : "visible";
       }
@@ -167,16 +180,23 @@ export function WorkCarouselStage({
       S.raf = 0;
       const dt = S.last ? Math.min(64, now - S.last) : 1000 / 60;
       S.last = now;
-      const before = S.visual;
+      const before = S.drawn;
       if (S.dragging) S.visual = S.target;
       else S.visual += (S.target - S.visual) * lerpFactor(SMOOTH, dt);
       if (Math.abs(S.target - S.visual) < 0.0005) S.visual = S.target;
-      // Kecepatan (kartu/detik), dihaluskan supaya tekukan tidak berkedip.
-      const inst = ((S.visual - before) / dt) * 1000;
+      if (S.introStart) {
+        S.offset = introOffset(now - S.introStart, n);
+        if (S.offset === 0) S.introStart = 0;
+      }
+      // Kecepatan (kartu/detik) dari posisi yang DIGAMBAR — termasuk putaran
+      // intro, jadi tekukan dan aberasi memuncak saat pita berputar cepat.
+      // Dihaluskan supaya tekukan tidak berkedip.
+      const inst = ((S.visual + S.offset - before) / dt) * 1000;
       S.vel += (inst - S.vel) * 0.25;
-      if (Math.abs(S.vel) < 0.01 && S.visual === S.target) S.vel = 0;
+      if (Math.abs(S.vel) < 0.01 && S.visual === S.target && !S.introStart)
+        S.vel = 0;
       paint();
-      if (S.visual !== S.target || S.vel !== 0 || S.dragging) {
+      if (S.visual !== S.target || S.vel !== 0 || S.dragging || S.introStart) {
         S.raf = requestAnimationFrame((t) => frameRef.current(t));
       } else {
         S.last = 0;
@@ -189,6 +209,19 @@ export function WorkCarouselStage({
       S.raf = requestAnimationFrame((t) => frameRef.current(t));
     }
   }, []);
+
+  /**
+   * Hentikan intro tanpa lompatan: posisi yang sedang tampak diteruskan
+   * sebagai `visual` (salinan terdekat dari target di pita melingkar), lalu
+   * lerp biasa membawanya ke target.
+   */
+  const cancelIntro = useCallback(() => {
+    const S = st.current;
+    if (!S.introStart) return;
+    S.visual = nearestWrap(S.visual + S.offset, S.target, n);
+    S.offset = 0;
+    S.introStart = 0;
+  }, [n]);
 
   /** Baca posisi gulir → target. Dipanggil oleh pendengar `scroll`. */
   const readScroll = useCallback(() => {
@@ -204,17 +237,20 @@ export function WorkCarouselStage({
     if (step <= 0) return;
     const raw = Math.min(n - 1, Math.max(0, -rect.top / step));
     S.target = plateau(raw);
+    // Pengunjung sudah menggulir ke proyek lain: intro tidak lagi relevan.
+    if (S.introStart && S.target > 0.3) cancelIntro();
     kick();
-  }, [geom, kick, n]);
+  }, [geom, kick, n, cancelIntro]);
 
   /** Gulir halaman ke proyek `i` (dibatasi 0…n−1). */
   const scrollToProject = useCallback(
     (i: number, behavior: ScrollBehavior = "smooth") => {
+      cancelIntro();
       const { top, step } = geom();
       const k = Math.min(n - 1, Math.max(0, i));
       window.scrollTo({ top: top + scrollForProgress(k, step), behavior });
     },
-    [geom, n],
+    [geom, n, cancelIntro],
   );
   const step = useCallback(
     (dir: 1 | -1) => scrollToProject(Math.round(st.current.target) + dir),
@@ -253,6 +289,36 @@ export function WorkCarouselStage({
     };
   }, [readScroll, paint, kick]);
 
+  // Intro: saat panggung pertama kali masuk layar dalam keadaan di proyek 1,
+  // pita berputar cepat ke kanan satu putaran lalu mendarat di proyek 1.
+  // Sekali per muat halaman; hanya di tampilan carousel (lg+, gerak penuh).
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const S = st.current;
+        if (S.introPlayed) return;
+        if (!entries.some((e) => e.isIntersecting)) return;
+        if (!window.matchMedia?.(GL_QUERY).matches) return;
+        if (S.target > 0.05 || S.dragging) {
+          // Masuk di tengah carousel (mis. tombol Back): tanpa intro.
+          S.introPlayed = true;
+          io.disconnect();
+          return;
+        }
+        S.introPlayed = true;
+        S.introStart = performance.now();
+        S.offset = introOffset(0, n);
+        io.disconnect();
+        kick();
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(stage);
+    return () => io.disconnect();
+  }, [kick, n]);
+
   // Gulir horizontal trackpad → gulir vertikal setara (satu kartu = satu
   // langkah gulir). Gulir vertikal tidak disentuh.
   useEffect(() => {
@@ -272,6 +338,7 @@ export function WorkCarouselStage({
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    cancelIntro();
     const S = st.current;
     S.dragging = true;
     S.startX = e.clientX;

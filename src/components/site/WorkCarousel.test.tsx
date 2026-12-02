@@ -262,6 +262,89 @@ describe("WorkCarousel (beranda)", () => {
     ).toBe(6);
   });
 
+  describe("intro saat masuk layar", () => {
+    let lihat: (masuk: boolean) => void = () => {};
+    beforeEach(() => {
+      class IO {
+        constructor(private cb: IntersectionObserverCallback) {
+          lihat = (masuk) =>
+            this.cb(
+              [{ isIntersecting: masuk } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            );
+        }
+        observe() {}
+        disconnect() {}
+      }
+      vi.stubGlobal("IntersectionObserver", IO);
+      // Waktu intro dibaca dari performance.now(): ikutkan ke jam palsu.
+      vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+      // Tampilan carousel (lg+, gerak penuh) aktif. Tanpa WebGL di jsdom,
+      // pita DOM yang digambar — cukup untuk membaca posisinya.
+      vi.stubGlobal("matchMedia", (q: string) => ({
+        matches: true,
+        media: q,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+    });
+    // Kartu pertama di pita DOM: transform-nya = posisi yang digambar.
+    const kartu1 = () =>
+      stage().querySelector<HTMLElement>("[class*='left-1/2']")!;
+    const geserX = () =>
+      Number(/translate3d\((-?[\d.]+)px/.exec(kartu1().style.transform)?.[1]);
+
+    it("pita berputar cepat lalu mendarat di proyek 1; judul tetap 01 selama berputar", () => {
+      render(<WorkCarousel projects={enam} total={12} />);
+      const counter = within(stage()).getByTestId("carousel-counter");
+      expect(geserX()).toBeCloseTo(0);
+
+      act(() => lihat(true));
+      act(() => void vi.advanceTimersByTime(250));
+      expect(Math.abs(geserX())).toBeGreaterThan(1); // sedang berputar
+      expect(counter).toHaveAttribute("data-value", "01-06");
+
+      jalan();
+      expect(geserX()).toBeCloseTo(0); // mendarat di proyek 1
+      expect(counter).toHaveAttribute("data-value", "01-06");
+    });
+
+    it("sekali per muat halaman", () => {
+      render(<WorkCarousel projects={enam} total={12} />);
+      act(() => lihat(true));
+      jalan();
+      act(() => lihat(true));
+      act(() => void vi.advanceTimersByTime(250));
+      expect(geserX()).toBeCloseTo(0);
+    });
+
+    it("tanpa intro bila masuk di tengah carousel", () => {
+      render(<WorkCarousel projects={enam} total={12} />);
+      act(() => setGulir(2 * 450));
+      jalan();
+      act(() => lihat(true));
+      act(() => void vi.advanceTimersByTime(250));
+      expect(within(stage()).getByTestId("carousel-counter")).toHaveAttribute(
+        "data-value",
+        "03-06",
+      );
+    });
+
+    it("tombol Next membatalkan intro tanpa melompat dan menuju proyek 2", () => {
+      render(<WorkCarousel projects={enam} total={12} />);
+      act(() => lihat(true));
+      act(() => void vi.advanceTimersByTime(120));
+      fireEvent.click(
+        within(stage()).getByRole("button", { name: "Next project" }),
+      );
+      jalan();
+      expect(within(stage()).getByTestId("carousel-counter")).toHaveAttribute(
+        "data-value",
+        "02-06",
+      );
+    });
+  });
+
   it("tanpa proyek: tidak dirender", () => {
     const { container } = render(<WorkCarousel projects={[]} total={0} />);
     expect(container).toBeEmptyDOMElement();
