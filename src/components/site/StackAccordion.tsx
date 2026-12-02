@@ -28,7 +28,7 @@ export function StackAccordion({ groups }: { groups: SkillGroup[] }) {
     <section
       id="stack"
       aria-labelledby="stack-title"
-      className="bg-cream text-ink pb-32 md:pb-48"
+      className="bg-cream text-ink pt-24 pb-28 md:pt-36 md:pb-40"
     >
       <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-14">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
