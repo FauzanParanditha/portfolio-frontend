@@ -15,23 +15,18 @@ function gerak(reduce: boolean) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("BackendFlow", () => {
-  it("menggambar alur dari deskripsi proyek, dengan label gambar yang lengkap", () => {
+  it("menggambar alur dari deskripsi proyek, dengan judul dan label gambar lengkap", () => {
     gerak(false);
-    render(<BackendFlow href="/projects/registrar-payment-gateway" />);
+    render(<BackendFlow />);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "How a payment moves" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("img", {
         name: /registrar payment notice.*Go payment gateway.*PostgreSQL.*finance, internal systems, email and Telegram/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Read the case/ })).toHaveAttribute(
-      "href",
-      "/projects/registrar-payment-gateway",
-    );
-  });
-
-  it("tanpa href (proyeknya tidak ada): tidak ada tautan yang menggantung", () => {
-    gerak(false);
-    render(<BackendFlow />);
+    // Sudah di halaman kasusnya: tidak ada tautan "Read the case".
     expect(screen.queryByRole("link")).toBeNull();
   });
 

@@ -1,12 +1,12 @@
 "use client";
 
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { ArrowUpRight, Pause, Play } from "lucide-react";
-import Link from "next/link";
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Diagram alur satu proyek sungguhan: Registrar Payment Gateway.
+ * Diagram alur satu proyek sungguhan: Registrar Payment Gateway. Dipasang
+ * HANYA di halaman detail proyek itu (`/projects/registrar-payment-gateway`).
  *
  * Setiap label diambil dari deskripsi proyek itu ("receives payment
  * inquiries and notifications, records every payment and reliably forwards it
@@ -26,7 +26,7 @@ import { useEffect, useRef, useState } from "react";
  * bila pengguna meminta gerak dikurangi, titiknya tidak dirender sama sekali
  * dan tombolnya ikut hilang.
  */
-export function BackendFlow({ href }: { href?: string }) {
+export function BackendFlow() {
   const reduced = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -46,29 +46,20 @@ export function BackendFlow({ href }: { href?: string }) {
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <figcaption className="max-w-xl">
           <span className="text-dust font-mono text-[11px] tracking-[0.18em] uppercase">
-            How a payment moves
-          </span>
-          <h3 className="text-cream mt-3 text-[clamp(1.6rem,2.4vw,2.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">
             Registrar Payment Gateway
-          </h3>
+          </span>
+          <h2
+            id="flow-title"
+            className="text-cream mt-3 text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.05] font-semibold tracking-[-0.035em]"
+          >
+            How a payment moves
+          </h2>
           <p className="text-cream/70 mt-3 text-base leading-relaxed md:text-lg">
             One Go program records every payment first, then reliably forwards
             it to finance, internal systems, email and Telegram.
           </p>
         </figcaption>
         <div className="flex shrink-0 items-center gap-2">
-          {href ? (
-            <Link
-              href={href}
-              className="bg-cream text-ink hover:bg-peach group focus-visible:outline-ember inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-medium transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              Read the case
-              <ArrowUpRight
-                aria-hidden="true"
-                className="size-4 transition-transform duration-300 group-hover:rotate-45 motion-reduce:transition-none"
-              />
-            </Link>
-          ) : null}
           {reduced ? null : (
             <button
               type="button"

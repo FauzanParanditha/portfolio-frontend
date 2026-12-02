@@ -189,3 +189,31 @@ describe("Halaman detail proyek — penyaringan URL", () => {
     expect(demo.querySelector("svg")).toHaveClass("shrink-0");
   });
 });
+
+describe("Halaman detail proyek — diagram alur", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("diagram 'How a payment moves' hanya di registrar-payment-gateway", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { unmount } = await renderPage(
+      makeProject({ slug: "registrar-payment-gateway" }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "How a payment moves" }),
+    ).toBeInTheDocument();
+    unmount();
+
+    await renderPage(makeProject({ slug: "payhub-payment-aggregator" }));
+    expect(
+      screen.queryByRole("heading", { name: "How a payment moves" }),
+    ).toBeNull();
+  });
+});

@@ -8,7 +8,9 @@
  * teksnya, jangan biarkan melenceng.
  *
  * Ditulis sebagai cara kerja yang TERLIHAT di repo itu, bukan janji untuk
- * semua proyek.
+ * semua proyek — dan dalam BAHASA MANFAAT untuk pengunjung umum dan calon
+ * klien. Istilah teknis (nama berkas, alat, perintah) hanya boleh muncul di
+ * kartu bukti (ProcessVisual) dan di label kecil, bukan di paragraf.
  */
 
 export const BACKEND_REPO_URL =
@@ -16,8 +18,18 @@ export const BACKEND_REPO_URL =
 
 export type ProcessVisualKind = "schema" | "contract" | "guard" | "ship";
 
+/**
+ * Pembuka bagian. Sumber: profile.ts (5+ tahun, Go dan TypeScript), dan
+ * keempat langkah di bawah (masing-masing dengan sumbernya).
+ */
+export const PROCESS_INTRO =
+  "I build web applications that keep working as they grow: the data is planned first, every part agrees on how it talks, every protected page is tested, and every release can be undone. Here is how that looks in the backend behind this very site.";
+
+/** Baris meta kecil di pembuka: hanya fakta dari profil. */
+export const PROCESS_META = ["5+ years", "Go", "TypeScript"];
+
 export interface ProcessStep {
-  /** Label pendek bergaya `[ MODEL ]`. */
+  /** Label pendek bergaya `[ MODEL ]` (penanda, boleh teknis). */
   label: string;
   title: string;
   body: string;
@@ -30,17 +42,19 @@ export interface ProcessStep {
 export const PROCESS_STEPS: ProcessStep[] = [
   {
     label: "Model",
-    title: "Model the data first",
-    body: "The schema lives in versioned SQL migrations run by Atlas and pinned by atlas.sum. Each one is additive, because rolling back a release never undoes a migration. GORM is only the query layer: nothing is created by AutoMigrate.",
+    title: "Get the data right first",
+    // Fakta: skema dalam migrasi SQL bernomor (Atlas), riwayatnya dikunci
+    // checksum atlas.sum, dan setiap migrasi wajib aditif (rollback rilis
+    // tidak membatalkan migrasi); GORM tanpa AutoMigrate.
+    body: "The database is planned before the screens. Every change to it is a numbered, reviewable step that only adds, so the data already there stays safe.",
     deliverables: [
-      "Versioned SQL migrations",
-      "atlas.sum checksum",
-      "Additive changes only",
-      "UUID primary keys",
+      "Versioned migrations",
+      "Checksummed history",
+      "Add-only changes",
     ],
     visual: "schema",
     sources: [
-      "CLAUDE.md (Database migrations, Deploy)",
+      "CLAUDE.md (Database migrations, Deploy: migrasi aditif)",
       "migrations/*.sql, migrations/atlas.sum",
       "deploy/atlas.hcl",
       "update.sh (--rollback tidak membatalkan migrasi)",
@@ -48,13 +62,16 @@ export const PROCESS_STEPS: ProcessStep[] = [
   },
   {
     label: "Contract",
-    title: "Write the contract down",
-    body: "Backend and frontend share one API contract, and changes are proposed in notes before it is edited. Every success comes back as { data }, every failure as { error } with a stable code and a requestId, and Swagger is generated from handler annotations.",
+    title: "Agree before building",
+    // Fakta: docs/API-CONTRACT.md dipakai bersama BE/FE, perubahan diusulkan
+    // lewat catatan dulu; envelope {data}/{error, code} seragam; Swagger
+    // dihasilkan dari anotasi handler.
+    body: "Front end and back end follow one written agreement, so neither side has to guess. Every answer and every error comes back in the same predictable shape.",
     deliverables: [
-      "docs/API-CONTRACT.md",
-      "{ data } / { error } envelope",
-      "Stable error codes",
-      "Swagger from annotations",
+      "Shared API contract",
+      "Consistent responses",
+      "Clear error codes",
+      "Generated API docs",
     ],
     visual: "contract",
     sources: [
@@ -67,14 +84,18 @@ export const PROCESS_STEPS: ProcessStep[] = [
   },
   {
     label: "Build & test",
-    title: "Build in layers, guard every route",
-    body: 'Handlers parse and validate; repositories own every query, always parameterised. Each /admin group chains AuthJWT and RequireRole("admin"), and a guard test calls every route of the real router to prove it, without a database. CI runs go test -race and the release gate: vet, gofmt, a secret scan and govulncheck.',
+    title: "Every door locked and tested",
+    // Fakta: setiap grup /admin memakai AuthJWT + RequireRole("admin");
+    // router_penjaga_test memanggil setiap route (tanpa kredensial → 401,
+    // bukan admin → 403); query lewat repository yang berparameter; CI
+    // menjalankan test dan gerbang rilis (vet, gofmt, pindai rahasia,
+    // govulncheck) di setiap push dan pull request ke master.
+    body: "Every admin page sits behind a login and an admin check, and an automated test knocks on every door to prove it. Tests and security checks run on every change.",
     deliverables: [
-      "Handler → repository",
-      "Parameterised queries",
-      "Route guard test",
-      "go test -race",
-      "make periksa",
+      "Admin-only pages",
+      "Automated tests",
+      "Safe database queries",
+      "Security checks",
     ],
     visual: "guard",
     sources: [
@@ -83,28 +104,32 @@ export const PROCESS_STEPS: ProcessStep[] = [
       "internal/http/router_penjaga_test.go",
       "internal/http/middleware/require_role_test.go",
       "internal/repository/project_repository.go",
-      ".github/workflows/ci.yml",
+      ".github/workflows/ci.yml (push + pull request ke master)",
       "tools/periksa.sh",
     ],
   },
   {
     label: "Ship",
-    title: "Ship an image you can roll back",
-    body: "Every push to master builds the image in GitHub Actions, scans every layer, and only then pushes it to GHCR tagged with the commit SHA. The runtime is distroless with its own healthcheck binary. update.sh backs up the database before migrating and keeps the old version running if the new one is not healthy.",
+    title: "Ship safely, undo anytime",
+    // Fakta: image.yml membangun dan memindai setiap lapis sebelum
+    // diterbitkan; update.sh mencadangkan database sebelum migrasi, menunggu
+    // healthy dan menyalakan versi lama bila gagal; `update.sh --rollback`
+    // satu perintah (tidak membatalkan migrasi — cadangannya bisa
+    // dipulihkan dengan backup.sh).
+    body: "Each release is scanned before it is published, and the database is backed up before an update. If the new version is not healthy, the old one keeps running; going back is one command.",
     deliverables: [
-      "Image per commit SHA",
-      "Every layer scanned",
-      "Distroless + healthcheck",
-      "Backup before migrate",
-      "update.sh --rollback",
+      "Scanned releases",
+      "Backup before every update",
+      "Health-checked switch-over",
+      "Rollback in one command",
     ],
     visual: "ship",
     sources: [
       ".github/workflows/image.yml",
       "tools/periksa-image.sh",
-      "deploy/Dockerfile",
-      "update.sh",
-      "backup.sh",
+      "deploy/Dockerfile (healthcheck)",
+      "update.sh (cadangan sebelum migrasi, tunggu healthy, --rollback)",
+      "backup.sh (--pulihkan)",
     ],
   },
 ];

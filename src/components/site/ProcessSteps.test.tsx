@@ -4,7 +4,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ProcessSteps } from "@/components/site/ProcessSteps";
-import { BACKEND_REPO_URL, PROCESS_STEPS } from "@/content/process";
+import {
+  BACKEND_REPO_URL,
+  PROCESS_INTRO,
+  PROCESS_META,
+  PROCESS_STEPS,
+} from "@/content/process";
 
 describe("ProcessSteps", () => {
   it("empat langkah: Model → Contract → Build & test → Ship, masing-masing bersumber", () => {
@@ -29,8 +34,31 @@ describe("ProcessSteps", () => {
     const lists = screen.getAllByRole("list", { name: "Deliverables" });
     expect(lists).toHaveLength(4);
     expect(
-      within(lists[3]).getByText("update.sh --rollback"),
+      within(lists[3]).getByText("Rollback in one command"),
     ).toBeInTheDocument();
+  });
+
+  it("bahasa manfaat: paragraf dan pembuka tanpa istilah teknis; sumber tetap dicatat", () => {
+    const istilah =
+      /\b(atlas|distroless|GHCR|RequireRole|AuthJWT|govulncheck|AutoMigrate|requestId|Swagger|gofmt|SHA)\b|update\.sh|\{ ?data ?\}/;
+    expect(PROCESS_STEPS.map((s) => s.title)).toEqual([
+      "Get the data right first",
+      "Agree before building",
+      "Every door locked and tested",
+      "Ship safely, undo anytime",
+    ]);
+    for (const step of PROCESS_STEPS) {
+      expect(step.body).not.toMatch(istilah);
+      // 1–2 kalimat.
+      expect(
+        step.body.split(/[.!?](\s|$)/).filter((x) => x.trim().length > 2)
+          .length,
+      ).toBeLessThanOrEqual(2);
+      expect(step.sources.length).toBeGreaterThan(0);
+    }
+    expect(PROCESS_INTRO).not.toMatch(istilah);
+    render(<ProcessSteps />);
+    expect(screen.getByText(PROCESS_META.join(" · "))).toBeInTheDocument();
   });
 
   it("lapisan parallax ada di tiap blok: cahaya, nomor bergaris luar, kartu, chip", () => {

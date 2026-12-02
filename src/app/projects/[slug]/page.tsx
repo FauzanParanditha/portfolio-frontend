@@ -1,5 +1,6 @@
 import { GithubIcon } from "@/components/icons/BrandIcons";
 import { ScreenshotGallery } from "@/components/projects/ScreenshotGallery";
+import { BackendFlow } from "@/components/site/BackendFlow";
 import { CtaBand } from "@/components/site/CtaBand";
 import { ProjectCover } from "@/components/site/ProjectCover";
 import { ScaleFadeMedia } from "@/components/site/ScaleFadeMedia";
@@ -9,6 +10,9 @@ import { getProjectBySlug } from "@/lib/server/portfolio";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+/** Satu-satunya proyek yang punya diagram alur (BackendFlow). */
+const FLOW_SLUG = "registrar-payment-gateway";
 
 /**
  * Halaman detail proyek — komponen SERVER.
@@ -269,6 +273,20 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 </ol>
               </div>
             ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Diagram alur — hanya untuk proyek yang memang digambarkannya. */}
+      {project.slug === FLOW_SLUG ? (
+        <section
+          aria-labelledby="flow-title"
+          className="bg-cream text-ink pb-24 md:pb-40"
+        >
+          <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-14">
+            <div className="band-ink ember-glow grain relative overflow-hidden rounded-[1.75rem] p-6 shadow-[0_24px_48px_-32px_rgba(80,30,5,0.4)] md:p-10">
+              <BackendFlow />
+            </div>
           </div>
         </section>
       ) : null}

@@ -1,13 +1,17 @@
 import { ProcessVisual } from "@/components/site/ProcessVisual";
-import { PROFILE } from "@/content/profile";
-import { BACKEND_REPO_URL, PROCESS_STEPS } from "@/content/process";
+import {
+  BACKEND_REPO_URL,
+  PROCESS_INTRO,
+  PROCESS_META,
+  PROCESS_STEPS,
+} from "@/content/process";
 import { ArrowUpRight } from "lucide-react";
 import type { CSSProperties } from "react";
 
 /**
- * "How I build" — empat langkah kerja yang terlihat di repo backend situs ini
- * (isi dan sumbernya: src/content/process.ts). Komponen SERVER; satu-satunya
- * bagian klien adalah bilah kemajuan yang menempel.
+ * "How I build" — empat langkah kerja yang terlihat di repo backend situs ini,
+ * ditulis dalam bahasa manfaat; kartu kode di sampingnya adalah buktinya
+ * (isi dan sumbernya: src/content/process.ts). Komponen SERVER.
  *
  * Empat blok tinggi, masing-masing dengan PARALLAX BERLAPIS lewat
  * scroll-driven animations CSS (`view-timeline` per blok). Dari yang paling
@@ -42,17 +46,22 @@ export function ProcessSteps() {
           </h2>
           <div className="lg:col-span-7">
             <p className="text-cream/70 max-w-2xl text-base leading-relaxed md:text-lg">
-              {PROFILE.about}
+              {PROCESS_INTRO}
             </p>
-            <a
-              href={BACKEND_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-ember-hot hover:text-peach focus-visible:outline-ember mt-3 inline-flex min-h-11 items-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              Read the backend on GitHub
-              <ArrowUpRight aria-hidden="true" className="size-4" />
-            </a>
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+              <p className="text-dust font-mono text-[12px] tracking-[0.14em] uppercase">
+                {PROCESS_META.join(" · ")}
+              </p>
+              <a
+                href={BACKEND_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-ember-hot hover:text-peach focus-visible:outline-ember inline-flex min-h-11 items-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                Read the backend on GitHub
+                <ArrowUpRight aria-hidden="true" className="size-4" />
+              </a>
+            </div>
           </div>
         </div>
 
