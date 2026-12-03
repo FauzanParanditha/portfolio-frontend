@@ -94,7 +94,7 @@ describe("ProcessSteps", () => {
       "Get the data right first",
       "Agree before building",
       "Every door locked and tested",
-      "Ship safely, undo anytime",
+      "Ship safely, roll back fast",
     ]);
     for (const step of PROCESS_STEPS) {
       expect(step.body).not.toMatch(istilah);

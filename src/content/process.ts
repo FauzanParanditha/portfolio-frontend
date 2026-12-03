@@ -23,7 +23,7 @@ export type ProcessVisualKind = "schema" | "contract" | "guard" | "ship";
  * keempat langkah di bawah (masing-masing dengan sumbernya).
  */
 export const PROCESS_INTRO =
-  "I build web applications that keep working as they grow: the data is planned first, every part agrees on how it talks, every protected page is tested, and every release can be undone. Here is how that looks in the backend behind this very site.";
+  "I build web applications that keep working as they grow: the data is planned first, every part agrees on how it talks, every protected page is tested, and every release can be rolled back quickly. Here is how that looks in the backend behind this very site.";
 
 /** Baris meta kecil di pembuka: hanya fakta dari profil. */
 export const PROCESS_META = ["5+ years", "Go", "TypeScript"];
@@ -110,7 +110,7 @@ export const PROCESS_STEPS: ProcessStep[] = [
   },
   {
     label: "Ship",
-    title: "Ship safely, undo anytime",
+    title: "Ship safely, roll back fast",
     // Fakta: image.yml membangun dan memindai setiap lapis sebelum
     // diterbitkan; update.sh mencadangkan database sebelum migrasi, menunggu
     // healthy dan menyalakan versi lama bila gagal; `update.sh --rollback`
