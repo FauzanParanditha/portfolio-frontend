@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeIndex,
   bendFromVelocity,
+  clickedIndex,
   curve,
   dragVelocity,
   INTRO_MS,
@@ -11,8 +12,6 @@ import {
   releaseTarget,
   scrollForProgress,
   stageScale,
-  settled,
-  springStep,
   uncurveX,
   wrapOffset,
 } from "./carousel";
@@ -33,21 +32,6 @@ describe("carousel — fisika", () => {
     expect(releaseTarget(2.2, 3)).toBe(3); // 2,2 + 0,66
     expect(releaseTarget(2.2, -3)).toBe(2 - 0); // 2,2 − 0,66 = 1,54 → 2
     expect(releaseTarget(2, 100)).toBe(5); // dibatasi 3 kartu
-  });
-
-  it("pegas teredam kritis tiba di target tanpa melewatinya jauh", () => {
-    let s = { pos: 0, vel: 0 };
-    let max = 0;
-    for (let i = 0; i < 120; i++) {
-      s = springStep(s.pos, s.vel, 1, 1 / 60);
-      max = Math.max(max, s.pos);
-    }
-    expect(settled(s.pos, s.vel, 1)).toBe(true);
-    expect(max).toBeLessThan(1.001);
-    // Stabil untuk langkah besar.
-    const big = springStep(0, 0, 1, 0.5);
-    expect(Number.isFinite(big.pos)).toBe(true);
-    expect(big.pos).toBeLessThanOrEqual(1);
   });
 
   it("kecepatan seretan dari sampel terbaru; berhenti dulu = nol", () => {
@@ -82,6 +66,32 @@ describe("carousel — fisika", () => {
     expect(stageScale(1920, 476 * 0.8)).toBeCloseTo(0.8);
     expect(scrollForProgress(2, 450)).toBe(900);
     expect(scrollForProgress(-1, 450)).toBe(0);
+  });
+});
+
+describe("pita untuk n kecil", () => {
+  it("n < 5: jarak lurus tanpa bungkus — tidak ada kartu yang melompat sisi", () => {
+    // n=2: kartu kedua tetap di kanan saat pita bergeser sedikit.
+    expect(wrapOffset(1, 0, 2)).toBe(1);
+    expect(wrapOffset(1, 0.01, 2)).toBeCloseTo(0.99);
+    expect(wrapOffset(0, 0.01, 2)).toBeCloseTo(-0.01);
+    // n=3 di pos 0,5: tidak ada lompatan (dulu kartu 2 lompat ke −1,5).
+    expect(wrapOffset(2, 0.49, 3)).toBeCloseTo(1.51);
+    expect(wrapOffset(2, 0.51, 3)).toBeCloseTo(1.49);
+    expect(wrapOffset(0, 0, 1)).toBe(0);
+  });
+
+  it("klik kartu: pita lurus hanya ke kartu yang ada; pita melingkar dibungkus", () => {
+    expect(clickedIndex(0, -1, 3)).toBeNull();
+    expect(clickedIndex(0, 1, 3)).toBe(1);
+    expect(clickedIndex(2, 1, 3)).toBeNull();
+    expect(clickedIndex(0, -1, 6)).toBe(5);
+    expect(clickedIndex(5, 1, 6)).toBe(0);
+  });
+
+  it("tanpa intro dan tanpa bungkus posisi untuk pita lurus", () => {
+    expect(introOffset(0, 3)).toBe(0);
+    expect(nearestWrap(2.4, 0, 3)).toBe(2.4);
   });
 });
 

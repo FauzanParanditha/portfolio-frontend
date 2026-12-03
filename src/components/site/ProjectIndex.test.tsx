@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProjectIndex } from "@/components/site/ProjectIndex";
 import type { Project } from "@/types/portfolio";
+import { stubMotionMedia } from "@/test/media";
 
 vi.mock("next/image", () => ({
   default: ({
@@ -23,6 +24,7 @@ vi.mock("next/image", () => ({
  */
 let puncak = 0;
 beforeEach(() => {
+  stubMotionMedia();
   vi.useFakeTimers();
   vi.stubGlobal("innerHeight", 900);
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
@@ -121,12 +123,12 @@ describe("ProjectIndex", () => {
     expect(cases).toHaveLength(1);
     expect(cases[0]).toHaveAccessibleName("View case: Project 3");
 
-    // Heliks: kartu depan tanpa blur dan tanpa rotasi; kartu jauh disembunyikan.
+    // Heliks: kartu depan tanpa rotasi; tanpa filter blur per bingkai.
     const kartu = (i: number) =>
       container.querySelector<HTMLElement>(`[data-card="${i}"]`)!;
     expect(kartu(2).style.transform).toContain("rotateY(0.00deg)");
     expect(kartu(2).style.filter).toBe("");
-    expect(kartu(3).style.filter).toMatch(/blur/);
+    expect(kartu(3).style.filter).toBe("");
     expect(kartu(3).style.transform).toContain("rotateY(30.00deg)");
     expect(kartu(1).style.transform).toContain("rotateY(-30.00deg)");
   });
@@ -194,6 +196,36 @@ describe("ProjectIndex", () => {
       screen.getAllByText("Cut checkout time to 2s").length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it("hasil lain dengan jumlah sama: kartu digambar ulang untuk daftar baru", () => {
+    const { container, rerender } = render(
+      <ProjectIndex projects={enam} label="Work" />,
+    );
+    gulirKe(0);
+    const kartu = () => container.querySelectorAll<HTMLElement>("[data-card]");
+    // Kartu 4 (jauh) tersembunyi pada daftar pertama.
+    expect(kartu()[4].style.visibility).toBe("hidden");
+    const lain = Array.from({ length: 6 }, (_, i) =>
+      proyek(i + 11, { slug: `lain-${i}` }),
+    );
+    rerender(<ProjectIndex projects={lain} label="Work" />);
+    // Elemen baru (key berbeda) ikut diberi pose — tidak tertinggal tanpa
+    // transform karena efeknya hanya bergantung pada jumlah.
+    expect(kartu()[0].style.transform).toContain("rotateY(0.00deg)");
+    expect(kartu()[1].style.transform).toContain("rotateY(30.00deg)");
+    expect(kartu()[4].style.visibility).toBe("hidden");
+  });
+
+  it("tautan daftar heliks bertarget sentuh 44 px; 'View case' stabil saat ganti proyek", () => {
+    render(<ProjectIndex projects={enam} label="Work" />);
+    const link = within(sticky()).getAllByRole("link")[0];
+    expect(link).toHaveClass("min-h-11");
+    const view = screen.getByRole("link", { name: "View case: Project 1" });
+    gulirKe(2);
+    expect(screen.getByRole("link", { name: "View case: Project 3" })).toBe(
+      view,
+    );
   });
 
   it("tanpa proyek: tidak merender apa pun", () => {

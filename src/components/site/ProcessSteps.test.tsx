@@ -8,6 +8,7 @@ import {
   PROCESS_META,
   PROCESS_STEPS,
 } from "@/content/process";
+import { stubMotionMedia } from "@/test/media";
 
 /**
  * Halaman tiruan: kontainer panel menempel di puncak dokumen, layar 900 px.
@@ -16,6 +17,7 @@ import {
  */
 let puncak = 0;
 beforeEach(() => {
+  stubMotionMedia();
   vi.useFakeTimers();
   puncak = 0;
   vi.stubGlobal("innerHeight", 900);

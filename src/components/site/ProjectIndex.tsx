@@ -10,8 +10,8 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 /**
- * Indeks proyek yang menempel — dipakai beranda (proyek unggulan) dan
- * /projects (hasil pencarian/filter). Komponen SERVER.
+ * Indeks proyek yang menempel untuk /projects (hasil pencarian/filter).
+ * Komponen SERVER.
  *
  * Dua tampilan dari data yang sama; hanya SATU yang tampil (dan ada di pohon
  * aksesibilitas) pada satu waktu, dipilih murni dengan CSS — tanpa menunggu
@@ -56,7 +56,9 @@ export function ProjectIndex({
     demoUrl: safeHttpUrl(p.demoUrl) ?? undefined,
   }));
 
-  const cover = (p: Project, i: number, sizes: string) => (
+  // `priority` (preload) hanya di SATU salinan — kedua tampilan merender
+  // sampul yang sama, dan preload ganda membuang bandwidth.
+  const cover = (p: Project, sizes: string, priority = false) => (
     <ProjectCover
       alt=""
       title={p.title}
@@ -65,7 +67,7 @@ export function ProjectIndex({
       tags={p.tags?.map((t) => t.name) ?? []}
       src={p.coverImageUrl}
       sizes={sizes}
-      priority={i === 0}
+      priority={priority}
     />
   );
 
@@ -77,8 +79,8 @@ export function ProjectIndex({
           items={items}
           label={label}
           cta={cta}
-          covers={projects.map((p, i) =>
-            cover(p, i, "(min-width: 1400px) 640px, 45vw"),
+          covers={projects.map((p) =>
+            cover(p, "(min-width: 1400px) 640px, 45vw"),
           )}
         />
       </div>
@@ -93,7 +95,7 @@ export function ProjectIndex({
               <article className="group relative grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-4 md:block">
                 <div className="relative aspect-square overflow-hidden rounded-[1rem] md:aspect-[16/9] md:rounded-[1.5rem]">
                   <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 motion-reduce:transition-none">
-                    {cover(p, i, "(min-width: 768px) 50vw, 120px")}
+                    {cover(p, "(min-width: 768px) 50vw, 120px", i === 0)}
                   </div>
                 </div>
                 <div className="min-w-0">

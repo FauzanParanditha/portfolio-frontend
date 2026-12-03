@@ -2,7 +2,8 @@
 
 import { Odometer } from "@/components/site/Odometer";
 import type { ProcessStep } from "@/content/process";
-import { lerpFactor } from "@/lib/helix";
+import { useMotionPanel } from "@/hooks/use-motion-panel";
+import { lerpFactor } from "@/lib/scrollMotion";
 import {
   activeStep,
   cardPose,
@@ -70,9 +71,13 @@ export function ProcessStage({
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const innerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  // Panel ini hanya tampil di lg+ dengan gerak penuh; di luar itu tidak ada
+  // pendengar gulir atau loop.
+  const motion = useMotionPanel();
+
   useEffect(() => {
     const box = boxRef.current;
-    if (!box) return;
+    if (!motion || !box) return;
     let visual = 0;
     let target = 0;
     let raf = 0;
@@ -168,6 +173,7 @@ export function ProcessStage({
     };
 
     const onScroll = () => {
+      if (document.hidden) return;
       const rect = box.getBoundingClientRect();
       const vh = window.innerHeight || 1;
       // Jauh dari layar: tidak ada yang perlu digambar.
@@ -183,14 +189,20 @@ export function ProcessStage({
     measure();
     visual = target = read();
     paint(visual);
+    // Kembali ke tab: gulir yang terlewat selama tersembunyi dibaca ulang.
+    const onVis = () => {
+      if (!document.hidden) onScroll();
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [n]);
+  }, [motion, n]);
 
   return (
     <div

@@ -10,6 +10,7 @@ import {
   CARD_W,
   STRETCH,
   activeIndex,
+  clickedIndex,
   dragVelocity,
   introOffset,
   nearestWrap,
@@ -20,7 +21,8 @@ import {
   uncurveX,
   wrapOffset,
 } from "@/lib/carousel";
-import { lerpFactor, plateau } from "@/lib/helix";
+import { lerpFactor, MOTION_QUERY, plateau } from "@/lib/scrollMotion";
+import { useMotionPanel } from "@/hooks/use-motion-panel";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -54,11 +56,8 @@ export const CAROUSEL_STEP_SVH = 50;
 /** Faktor lerp visual per bingkai 60 fps. */
 const SMOOTH = 0.12;
 const pad = (n: number) => String(n).padStart(2, "0");
-/** Media yang memakai carousel WebGL (sama dengan kelas CSS pemilihnya). */
-const GL_QUERY =
-  "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
 /** Gerakan pointer di bawah ini dianggap klik, bukan seretan. */
-const CLICK_SLOP = 6;
+const CLICK_SLOP = 8;
 
 /**
  * Carousel "Selected work" (lg+, gerak tidak dikurangi), DIGERAKKAN GULIR.
@@ -98,7 +97,9 @@ export function WorkCarouselStage({
   const n = items.length;
   const router = useRouter();
   const [active, setActive] = useState(0);
-  const [wantGl, setWantGl] = useState(false);
+  // Panel ini (dan WebGL-nya) hanya dipakai di lg+ dengan gerak penuh; di
+  // luar itu panelnya tersembunyi, jadi tidak ada pendengar atau loop.
+  const motion = useMotionPanel();
   const [glState, setGlState] = useState<"off" | "ready" | "failed">("off");
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -114,8 +115,11 @@ export function WorkCarouselStage({
     shown: 0,
     dragging: false,
     startX: 0,
+    startY: 0,
     startP: 0,
+    /** Gerak terbesar sejak pointerdown (px), horizontal dan vertikal. */
     moved: 0,
+    movedY: 0,
     samples: [] as { pos: number; t: number }[],
     /** Intro: waktu mulai (0 = tidak berjalan), sudah diputar, offset kini. */
     introStart: 0,
@@ -162,6 +166,7 @@ export function WorkCarouselStage({
         if (!el) continue;
         const d = wrapOffset(i, pos, n);
         el.style.transform = `translate3d(${(d * step).toFixed(1)}px, 0, 0)`;
+        // Pita lurus (n kecil) maupun melingkar: kartu jauh disembunyikan.
         el.style.visibility = Math.abs(d) > 2.5 ? "hidden" : "visible";
       }
     }
@@ -257,19 +262,10 @@ export function WorkCarouselStage({
     [scrollToProject],
   );
 
-  // Hanya muat WebGL bila tampilan ini memang dipakai (lg+, gerak penuh).
-  useEffect(() => {
-    const mql = window.matchMedia?.(GL_QUERY);
-    if (!mql) return;
-    const sync = () => setWantGl(mql.matches);
-    sync();
-    mql.addEventListener("change", sync);
-    return () => mql.removeEventListener("change", sync);
-  }, []);
-
   // Gulir dan ukuran layar → target. Mulai di posisi gulir sekarang (mis.
   // kembali dengan tombol Back ke tengah carousel) tanpa berputar dari awal.
   useEffect(() => {
+    if (!motion) return;
     const S = st.current;
     readScroll();
     S.visual = S.target;
@@ -286,21 +282,22 @@ export function WorkCarouselStage({
       document.removeEventListener("visibilitychange", onVis);
       if (S.raf) cancelAnimationFrame(S.raf);
       S.raf = 0;
+      S.dragging = false;
     };
-  }, [readScroll, paint, kick]);
+  }, [motion, readScroll, paint, kick]);
 
   // Intro: saat panggung pertama kali masuk layar dalam keadaan di proyek 1,
   // pita berputar cepat ke kanan satu putaran lalu mendarat di proyek 1.
   // Sekali per muat halaman; hanya di tampilan carousel (lg+, gerak penuh).
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || typeof IntersectionObserver === "undefined") return;
+    if (!motion || !stage || typeof IntersectionObserver === "undefined")
+      return;
     const io = new IntersectionObserver(
       (entries) => {
         const S = st.current;
         if (S.introPlayed) return;
         if (!entries.some((e) => e.isIntersecting)) return;
-        if (!window.matchMedia?.(GL_QUERY).matches) return;
         if (S.target > 0.05 || S.dragging) {
           // Masuk di tengah carousel (mis. tombol Back): tanpa intro.
           S.introPlayed = true;
@@ -317,13 +314,13 @@ export function WorkCarouselStage({
     );
     io.observe(stage);
     return () => io.disconnect();
-  }, [kick, n]);
+  }, [motion, kick, n]);
 
   // Gulir horizontal trackpad → gulir vertikal setara (satu kartu = satu
   // langkah gulir). Gulir vertikal tidak disentuh.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!motion || !stage) return;
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 1)
         return;
@@ -334,7 +331,7 @@ export function WorkCarouselStage({
     };
     stage.addEventListener("wheel", onWheel, { passive: false });
     return () => stage.removeEventListener("wheel", onWheel);
-  }, [geom, stageMetrics]);
+  }, [motion, geom, stageMetrics]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -342,9 +339,11 @@ export function WorkCarouselStage({
     const S = st.current;
     S.dragging = true;
     S.startX = e.clientX;
+    S.startY = e.clientY;
     S.startP = S.visual;
     S.target = S.visual;
     S.moved = 0;
+    S.movedY = 0;
     S.samples = [{ pos: S.visual, t: performance.now() }];
     e.currentTarget.setPointerCapture?.(e.pointerId);
     kick();
@@ -354,6 +353,7 @@ export function WorkCarouselStage({
     if (!S.dragging) return;
     const dx = e.clientX - S.startX;
     S.moved = Math.max(S.moved, Math.abs(dx));
+    S.movedY = Math.max(S.movedY, Math.abs(e.clientY - S.startY));
     if (S.moved < CLICK_SLOP) return;
     const p = Math.min(
       n - 1,
@@ -374,22 +374,41 @@ export function WorkCarouselStage({
     const S = st.current;
     if (!S.dragging) return;
     S.dragging = false;
-    if (S.moved < CLICK_SLOP) {
-      // Klik: kartu mana? Balik lengkungan layar ke koordinat pita.
+    S.moved = Math.max(S.moved, Math.abs(e.clientX - S.startX));
+    S.movedY = Math.max(S.movedY, Math.abs(e.clientY - S.startY));
+    // Klik hanya bila pointer nyaris tidak bergerak ke ARAH MANA PUN: jari
+    // yang menggulir halaman ke bawah bukan klik.
+    if (S.moved < CLICK_SLOP && S.movedY < CLICK_SLOP) {
+      // Kartu mana? Balik lengkungan layar ke koordinat pita.
       const stage = stageRef.current;
       if (!stage) return;
       const rect = stage.getBoundingClientRect();
       const half = rect.width / 2;
       const x = uncurveX(e.clientX - rect.left - half, half, STRETCH);
       const d = Math.round(x / stageMetrics().pitch);
-      const here = activeIndex(S.visual, n);
-      if (d === 0) router.push(`/projects/${items[here].slug}`);
-      else scrollToProject(Math.round(S.visual) + d);
+      const idx = clickedIndex(S.visual, d, n);
+      if (idx === null) return;
+      if (d === 0) router.push(`/projects/${items[idx].slug}`);
+      else scrollToProject(idx);
       return;
     }
+    if (S.moved < CLICK_SLOP) return; // gerak tegak: biarkan gulir halaman
     // Inersia memilih kartu tujuan; sampai ke sana lewat gulir halaman.
     const v = dragVelocity(S.samples, performance.now());
     scrollToProject(releaseTarget(S.visual, v));
+  };
+  /**
+   * Seretan dibatalkan peramban (mis. jari yang menggulir tegak di layar
+   * sentuh dengan `touch-pan-y`) atau pointer capture lepas: BUKAN klik. Bila
+   * pita sempat diseret, menempel ke kartu terdekat; selain itu tidak ada apa
+   * pun.
+   */
+  const onPointerCancel = () => {
+    const S = st.current;
+    if (!S.dragging) return;
+    S.dragging = false;
+    S.samples = [];
+    if (S.moved >= CLICK_SLOP) scrollToProject(Math.round(S.visual));
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -418,11 +437,17 @@ export function WorkCarouselStage({
     setGlState("failed");
     paint();
   }, [paint]);
+  // Kanvas dilepas (mis. layar mengecil di bawah lg): renderer lama tidak
+  // boleh dipakai lagi, dan pita DOM kembali terlihat.
+  const onGlDispose = useCallback(() => {
+    renderer.current = null;
+    setGlState((g) => (g === "failed" ? g : "off"));
+  }, []);
 
   const current = items[active] ?? items[0];
   const glOn = glState === "ready";
   const navBtn =
-    "border-ink/15 hover:bg-ink hover:text-cream focus-visible:outline-clay flex size-12 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-35";
+    "border-ink/15 hover:bg-ink hover:text-cream focus-visible:outline-clay flex size-12 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:hover:text-current";
 
   return (
     <div
@@ -481,7 +506,8 @@ export function WorkCarouselStage({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onLostPointerCapture={onPointerCancel}
           data-gl={glState}
           className="focus-visible:outline-clay relative min-h-0 flex-1 cursor-grab touch-pan-y select-none focus-visible:outline-2 focus-visible:-outline-offset-2 active:cursor-grabbing"
         >
@@ -512,22 +538,30 @@ export function WorkCarouselStage({
               </div>
             ))}
           </div>
-          {wantGl && glState !== "failed" ? (
+          {motion && glState !== "failed" ? (
             <CarouselCanvas
               items={items}
               onReady={onRenderer}
               onFail={onGlFail}
+              onDispose={onGlDispose}
             />
           ) : null}
         </div>
 
         <div className="mx-auto mt-3 grid w-full max-w-[1600px] shrink-0 grid-cols-12 items-end gap-10 px-14">
           {/* Kiri bawah: kategori, deskripsi, tautan. */}
-          <div key={current.slug} className="col-span-6">
-            <p className="index-swap text-clay font-mono text-[11px] tracking-[0.18em] uppercase">
+          {/* Wadah dan tautan TIDAK diberi key: fokus keyboard pada "View
+              case" tidak hilang saat proyek berganti. Animasi ganti hanya di
+              teks (elemen ber-key). */}
+          <div className="col-span-6">
+            <p
+              key={`cat-${current.slug}`}
+              className="index-swap text-clay font-mono text-[11px] tracking-[0.18em] uppercase"
+            >
               {current.category ?? "Project"}
             </p>
             <p
+              key={`desc-${current.slug}`}
               className="index-swap text-ink mt-2 line-clamp-2 text-[clamp(1rem,1.25vw,1.25rem)] leading-snug tracking-[-0.01em]"
               style={{ animationDelay: "70ms" }}
             >
@@ -535,8 +569,7 @@ export function WorkCarouselStage({
             </p>
             <Link
               href={`/projects/${current.slug}`}
-              className="index-swap bg-ink text-cream hover:bg-rust group focus-visible:outline-clay mt-3 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{ animationDelay: "140ms" }}
+              className="bg-ink text-cream hover:bg-rust group focus-visible:outline-clay mt-3 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               View case
               <span className="sr-only">: {current.title}</span>
@@ -578,8 +611,8 @@ export function WorkCarouselStage({
           <div className="col-span-2 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => step(-1)}
-              disabled={active === 0}
+              onClick={() => active > 0 && step(-1)}
+              aria-disabled={active === 0}
               aria-label="Previous project"
               className={navBtn}
             >
@@ -587,8 +620,8 @@ export function WorkCarouselStage({
             </button>
             <button
               type="button"
-              onClick={() => step(1)}
-              disabled={active === n - 1}
+              onClick={() => active < n - 1 && step(1)}
+              aria-disabled={active === n - 1}
               aria-label="Next project"
               className={navBtn}
             >

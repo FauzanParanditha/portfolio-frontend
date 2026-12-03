@@ -8,11 +8,11 @@ import {
   CARD_W,
   PERSPECTIVE,
   cardPose,
-  lerpFactor,
   listOpacity,
-  plateau,
 } from "@/lib/helix";
+import { lerpFactor, MOTION_QUERY, plateau } from "@/lib/scrollMotion";
 import { Odometer } from "@/components/site/Odometer";
+import { useMotionPanel } from "@/hooks/use-motion-panel";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -60,9 +60,11 @@ const EASE = "ease-[cubic-bezier(0.16,1,0.3,1)]";
  * Guliran halaman tetap native; tidak ada yang dibajak. Satu kemajuan `p`
  * (0…n−1) dihitung dari posisi gulir di dalam kontainer, dipetakan dengan
  * jeda di sekitar tiap proyek, lalu DIHALUSKAN secara visual dengan lerp per
- * requestAnimationFrame. Setiap bingkai hanya menulis `transform`, `opacity`,
- * dan (untuk kartu yang terlihat) `filter` langsung ke DOM — React baru
- * dirender ulang bila proyek di depan berganti (penghitung, nama, meta).
+ * requestAnimationFrame. Setiap bingkai hanya menulis `transform` dan
+ * `opacity` langsung ke DOM (kedalaman lewat lapisan gelap + kabut, bukan
+ * `filter: blur`) — React baru dirender ulang bila proyek di depan berganti
+ * (penghitung, nama, meta). Posisi baris daftar diukur sekali (dan saat
+ * ukurannya berubah), bukan dibaca ulang tiap bingkai.
  *
  * Loop rAF hanya berjalan selama kemajuan visual belum sampai ke targetnya.
  *
@@ -88,6 +90,13 @@ export function ProjectIndexSticky({
   const stageRef = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
   const shades = useRef<(HTMLDivElement | null)[]>([]);
+  const hazes = useRef<(HTMLDivElement | null)[]>([]);
+  // Panel ini hanya tampil di lg+ dengan gerak penuh; di luar itu tidak ada
+  // pendengar gulir atau loop.
+  const motion = useMotionPanel();
+  // Identitas daftar: hasil pencarian lain dengan jumlah sama tetap memicu
+  // pemasangan ulang (ukur ulang + gambar ulang).
+  const listKey = items.map((it) => it.slug).join("|");
   const listRef = useRef<HTMLOListElement>(null);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
 
@@ -99,6 +108,7 @@ export function ProjectIndexSticky({
   }, [n]);
 
   useEffect(() => {
+    if (!motion) return;
     const raf =
       typeof window.requestAnimationFrame === "function"
         ? window.requestAnimationFrame.bind(window)
@@ -115,6 +125,16 @@ export function ProjectIndexSticky({
     let frame = 0;
     let last = 0;
     let shown = -1;
+    /** Titik tengah tiap baris daftar + jangkar, diukur di luar bingkai. */
+    let centers: number[] = [];
+    let anchor = 0;
+    const measureRows = () => {
+      const list = listRef.current;
+      centers = rows.current.map((r) =>
+        r ? r.offsetTop + r.offsetHeight / 2 : 0,
+      );
+      anchor = (list?.parentElement?.clientHeight ?? 0) / 2;
+    };
 
     const readTarget = () => {
       const box = containerRef.current;
@@ -150,27 +170,20 @@ export function ProjectIndexSticky({
         el.style.visibility = "visible";
         el.style.transform = pose.transform;
         el.style.opacity = pose.opacity.toFixed(3);
-        el.style.filter =
-          pose.blur > 0.2 ? `blur(${pose.blur.toFixed(2)}px)` : "";
         el.style.zIndex = String(100 - Math.round(Math.abs(i - p) * 10));
         const shade = shades.current[i];
         if (shade) shade.style.opacity = pose.shade.toFixed(3);
+        const haze = hazes.current[i];
+        if (haze) haze.style.opacity = pose.haze.toFixed(3);
       }
 
       // Daftar: nama aktif tetap di tengah tegak daftar.
       const list = listRef.current;
-      if (list && rows.current[0]) {
-        const lo = Math.floor(p);
+      if (list && centers.length === n) {
+        const lo = Math.max(0, Math.min(n - 1, Math.floor(p)));
         const hi = Math.min(n - 1, lo + 1);
-        const a = rows.current[lo];
-        const b = rows.current[hi];
-        if (a && b) {
-          const ca = a.offsetTop + a.offsetHeight / 2;
-          const cb = b.offsetTop + b.offsetHeight / 2;
-          const center = ca + (cb - ca) * (p - lo);
-          const anchor = (list.parentElement?.clientHeight ?? 0) / 2;
-          list.style.transform = `translate3d(0, ${(anchor - center).toFixed(1)}px, 0)`;
-        }
+        const center = centers[lo] + (centers[hi] - centers[lo]) * (p - lo);
+        list.style.transform = `translate3d(0, ${(anchor - center).toFixed(1)}px, 0)`;
         for (let i = 0; i < n; i++) {
           const row = rows.current[i];
           if (row) row.style.opacity = listOpacity(i - p).toFixed(3);
@@ -196,27 +209,53 @@ export function ProjectIndexSticky({
     };
 
     const onScroll = () => {
+      if (document.hidden) return;
+      const box = containerRef.current;
+      if (box) {
+        // Jauh dari layar: tidak ada yang perlu digambar.
+        const r = box.getBoundingClientRect();
+        const vh = window.innerHeight || 1;
+        if (r.bottom < -vh || r.top > vh * 1.5) return;
+      }
       target = readTarget();
       if (!frame) frame = raf(tick);
     };
     const onResize = () => {
       readScale();
+      measureRows();
       onScroll();
+    };
+    const ro =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            measureRows();
+            paint(visual);
+          });
+    if (ro && listRef.current) ro.observe(listRef.current);
+    const onVis = () => {
+      if (!document.hidden) onScroll();
     };
 
     readScale();
+    measureRows();
     // Muat pertama (atau kembali dengan Back ke tengah indeks): langsung di
     // posisinya, tanpa berputar dari awal.
     target = visual = readTarget();
     paint(visual);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       if (frame) caf(frame);
+      ro?.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [n, stepPx]);
+    // `listKey`: daftar lain dengan jumlah sama tetap diukur dan digambar
+    // ulang.
+  }, [motion, n, listKey, stepPx]);
 
   /** Gulir (seketika) ke posisi proyek `i` — di tengah jedanya. */
   const scrollToStep = (i: number) => {
@@ -301,6 +340,12 @@ export function ProjectIndexSticky({
                   }}
                   className="bg-ink pointer-events-none absolute inset-0 opacity-0"
                 />
+                <div
+                  ref={(el) => {
+                    hazes.current[i] = el;
+                  }}
+                  className="bg-cream pointer-events-none absolute inset-0 opacity-0"
+                />
               </Link>
             </div>
           ))}
@@ -356,7 +401,7 @@ export function ProjectIndexSticky({
                     aria-current={i === active ? "true" : undefined}
                     onFocus={onFocus(i)}
                     className={cn(
-                      "focus-visible:outline-clay flex min-h-9 items-center rounded-lg py-1 pl-5 text-[15px] leading-tight transition-colors duration-300 focus-visible:outline-2",
+                      "focus-visible:outline-clay flex min-h-11 items-center rounded-lg py-1 pl-5 text-[15px] leading-tight transition-colors duration-300 focus-visible:outline-2",
                       i === active ? "text-ink font-semibold" : "text-ink",
                     )}
                   >
@@ -385,10 +430,9 @@ export function ProjectIndexSticky({
           {/* Kanan: meta proyek aktif. Hanya proyek aktif yang dirender, jadi
               hanya satu "View case" yang bisa difokus. Latar krem tipis supaya
               tetap terbaca di atas kartu yang lewat. */}
-          <div
-            key={current.slug}
-            className="bg-cream/75 pointer-events-auto col-span-3 col-start-10 row-span-2 row-start-2 self-end rounded-[1.25rem] p-4 backdrop-blur-md"
-          >
+          {/* Wadah tidak diberi key: fokus pada "View case" tidak hilang saat
+              proyek berganti; animasi ganti hanya di teks (Meta). */}
+          <div className="bg-cream/75 pointer-events-auto col-span-3 col-start-10 row-span-2 row-start-2 self-end rounded-[1.25rem] p-4 backdrop-blur-md">
             <Meta item={current} />
           </div>
         </div>
@@ -397,44 +441,53 @@ export function ProjectIndexSticky({
   );
 }
 
-/** Meta proyek aktif; tiap baris memudar masuk dengan jeda bertahap. */
+/**
+ * Meta proyek aktif. Teks berganti dengan animasi (elemen ber-key per proyek);
+ * baris tautan TIDAK ber-key, jadi "View case" yang sedang difokus tetap
+ * terfokus saat proyek berganti — hanya `href`-nya yang berubah.
+ */
 function Meta({ item }: { item: IndexItem }) {
   let n = 0;
   const d = () => ({ animationDelay: `${120 + n++ * 70}ms` });
   return (
     <>
-      <p
-        className="index-meta border-ink/15 text-clay flex justify-between gap-4 border-b pb-3 font-mono text-[11px] tracking-[0.16em] uppercase"
-        style={d()}
-      >
-        <span>{item.timeline ?? ""}</span>
-        <span className="text-right">{item.category ?? "Project"}</span>
-      </p>
-      {item.role ? (
-        <p className="index-meta text-ink mt-3 text-sm font-medium" style={d()}>
-          {item.role}
-        </p>
-      ) : null}
-      <p
-        className="index-meta text-stone mt-2 line-clamp-4 text-[15px] leading-relaxed"
-        style={d()}
-      >
-        {item.shortDesc}
-      </p>
-      {item.result ? (
+      <div key={item.slug}>
         <p
-          className="index-meta text-ink mt-3 text-sm font-semibold"
+          className="index-meta border-ink/15 text-clay flex justify-between gap-4 border-b pb-3 font-mono text-[11px] tracking-[0.16em] uppercase"
           style={d()}
         >
-          {item.result}
+          <span>{item.timeline ?? ""}</span>
+          <span className="text-right">{item.category ?? "Project"}</span>
         </p>
-      ) : null}
-      {item.tags.length > 0 ? (
-        <p className="index-meta text-ink/60 mt-3 text-[13px]" style={d()}>
-          {item.tags.slice(0, 4).join(" · ")}
+        {item.role ? (
+          <p
+            className="index-meta text-ink mt-3 text-sm font-medium"
+            style={d()}
+          >
+            {item.role}
+          </p>
+        ) : null}
+        <p
+          className="index-meta text-stone mt-2 line-clamp-4 text-[15px] leading-relaxed"
+          style={d()}
+        >
+          {item.shortDesc}
         </p>
-      ) : null}
-      <div className="index-meta mt-5 flex items-center gap-2" style={d()}>
+        {item.result ? (
+          <p
+            className="index-meta text-ink mt-3 text-sm font-semibold"
+            style={d()}
+          >
+            {item.result}
+          </p>
+        ) : null}
+        {item.tags.length > 0 ? (
+          <p className="index-meta text-ink/60 mt-3 text-[13px]" style={d()}>
+            {item.tags.slice(0, 4).join(" · ")}
+          </p>
+        ) : null}
+      </div>
+      <div className="mt-5 flex items-center gap-2">
         <Link
           href={`/projects/${item.slug}`}
           className="bg-ink text-cream hover:bg-rust group/cta focus-visible:outline-clay inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"

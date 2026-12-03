@@ -118,16 +118,19 @@ export function CarouselCanvas({
   items,
   onReady,
   onFail,
+  onDispose,
 }: {
   items: CarouselItemGl[];
   onReady: (renderer: CarouselRenderer) => void;
   onFail: () => void;
+  /** Dipanggil saat kanvas dilepas: renderer lama tidak boleh dipakai lagi. */
+  onDispose?: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Callback terbaru tanpa memicu ulang efek (dan membuat ulang konteks).
-  const cb = useRef({ onReady, onFail });
+  const cb = useRef({ onReady, onFail, onDispose });
   useEffect(() => {
-    cb.current = { onReady, onFail };
+    cb.current = { onReady, onFail, onDispose };
   });
 
   useEffect(() => {
@@ -214,6 +217,7 @@ export function CarouselCanvas({
     // Tunggu huruf tema, supaya sampul cadangan tidak tergambar dengan huruf
     // sistem.
     const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    const loading: HTMLImageElement[] = [];
     items.forEach((item, i) => {
       if (!item.textureSrc) {
         void fontsReady.then(() => fallback(i));
@@ -224,6 +228,7 @@ export function CarouselCanvas({
       img.onload = () => upload(i, coverCrop(img));
       img.onerror = () => void fontsReady.then(() => fallback(i));
       img.src = item.textureSrc;
+      loading.push(img);
     });
 
     let last = { pos: 0, vel: 0 };
@@ -288,9 +293,19 @@ export function CarouselCanvas({
     return () => {
       disposed = true;
       canvas.removeEventListener("webglcontextlost", onLost);
+      // Batalkan gambar yang masih dimuat.
+      for (const img of loading) {
+        img.onload = null;
+        img.onerror = null;
+        img.src = "";
+      }
       for (const t of textures) if (t) gl.deleteTexture(t);
       gl.deleteBuffer(buf);
       gl.deleteProgram(program);
+      // Lepas konteks sekarang juga, jangan menunggu GC (peramban membatasi
+      // jumlah konteks WebGL aktif).
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      cb.current.onDispose?.();
     };
   }, [items]);
 

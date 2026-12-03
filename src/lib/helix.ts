@@ -27,41 +27,16 @@ export const CARD_W = 580;
 export const CARD_H = 363;
 export const DROP = 205;
 export const STEP_DEG = 30;
-/** Kartu dengan |d| di atas ini disembunyikan (tidak digambar, tidak diblur). */
+/** Kartu dengan |d| di atas ini disembunyikan (tidak digambar). */
 export const VISIBLE_RANGE = 3.5;
-/** Bagian tiap segmen yang DIAM di sekitar bilangan bulat (jeda di depan). */
-export const PLATEAU = 0.24;
-
-/**
- * Petakan kemajuan gulir mentah (0…n−1) ke kemajuan visual dengan jeda:
- * di sekitar tiap bilangan bulat kemajuan visual tertahan (kartu diam di
- * depan), di antaranya berpindah dengan easing.
- */
-export function plateau(raw: number, still = PLATEAU): number {
-  const i = Math.floor(raw);
-  const t = raw - i;
-  const edge = still / 2;
-  if (t <= edge) return i;
-  if (t >= 1 - edge) return i + 1;
-  const u = (t - edge) / (1 - still);
-  // easeInOutCubic
-  const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-  return i + e;
-}
-
-/**
- * Langkah lerp yang tidak bergantung laju bingkai: faktor `k` per bingkai
- * 60 fps, disesuaikan dengan `dtMs` sesungguhnya.
- */
-export function lerpFactor(k: number, dtMs: number): number {
-  return 1 - Math.pow(1 - k, Math.max(0, dtMs) / (1000 / 60));
-}
-
 export interface CardPose {
   /** Nilai CSS `transform`. */
   transform: string;
-  /** Blur dalam px (0 = tanpa filter). */
-  blur: number;
+  /**
+   * Kabut krem di atas sampul (0…1), pengganti `filter: blur` yang mahal
+   * per bingkai: kartu yang jauh larut ke latar.
+   */
+  haze: number;
   /** Opasitas lapisan gelap di atas sampul. */
   shade: number;
   opacity: number;
@@ -81,7 +56,7 @@ export function cardPose(d: number, scale: number): CardPose {
   const y = d * DROP * scale;
   return {
     transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${deg.toFixed(2)}deg)`,
-    blur: Math.min(14, Math.max(0, 4.75 * ad - 0.5)),
+    haze: Math.min(0.62, Math.max(0, 0.2 * ad - 0.02)),
     shade: Math.min(0.55, 0.05 * ad * ad),
     // Kartu yang sudah lewat (d < 0) sedikit memudar: ia naik ke kiri atas,
     // tempat judul bagian, dan judulnya harus tetap terbaca.

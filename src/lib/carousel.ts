@@ -58,12 +58,39 @@ export function activeIndex(pos: number, n: number): number {
 }
 
 /**
- * Jarak (dalam kartu, bertanda) kartu `i` dari tengah pada posisi `pos`,
- * dibungkus ke rentang [−n/2, n/2): pita melingkar, kartu terakhir duduk di
- * kiri kartu pertama.
+ * Pita baru melingkar bila ada cukup kartu untuk mengisi kedua sisi panggung.
+ * Dengan lebih sedikit kartu, membungkus membuat kartu melompat dari satu
+ * sisi ke sisi lain (n=2: kartu kedua pindah dari −1 ke +0,99 begitu pita
+ * bergeser sedikit).
+ */
+export const MIN_WRAP = 5;
+
+/** Pita melingkar untuk `n` kartu? */
+export function wraps(n: number): boolean {
+  return n >= MIN_WRAP;
+}
+
+/**
+ * Jarak (dalam kartu, bertanda) kartu `i` dari tengah pada posisi `pos`.
+ * Pita melingkar (n ≥ MIN_WRAP): dibungkus ke [−n/2, n/2), kartu terakhir
+ * duduk di kiri kartu pertama. Selain itu: jarak lurus `i − pos`, tanpa
+ * bungkus — kartu di luar rentang cukup disembunyikan pemanggil.
  */
 export function wrapOffset(i: number, pos: number, n: number): number {
+  if (!wraps(n)) return i - pos;
   return mod(i - pos + n / 2, n) - n / 2;
+}
+
+/**
+ * Proyek mana yang diklik bila kartu pada jarak `d` (dibulatkan) dari kartu
+ * terdekat ke `pos` ditekan. Pita melingkar: indeks dibungkus (kartu di kiri
+ * proyek pertama adalah proyek terakhir). Pita lurus: `null` bila di sana
+ * tidak ada kartu.
+ */
+export function clickedIndex(pos: number, d: number, n: number): number | null {
+  const raw = Math.round(pos) + d;
+  if (wraps(n)) return mod(raw, n);
+  return raw >= 0 && raw < n ? raw : null;
 }
 
 /**
@@ -82,31 +109,6 @@ export function releaseTarget(
   const target = Math.round(projected);
   const from = Math.round(pos);
   return Math.min(from + maxSkip, Math.max(from - maxSkip, target));
-}
-
-/**
- * Satu langkah pegas teredam kritis menuju `target`. Mengembalikan posisi
- * dan kecepatan baru. `dt` dalam detik; `omega` kekakuan (rad/detik).
- * Stabil untuk dt besar (rumus tertutup, bukan Euler).
- */
-export function springStep(
-  pos: number,
-  vel: number,
-  target: number,
-  dt: number,
-  omega = 11,
-): { pos: number; vel: number } {
-  const x = pos - target;
-  const e = Math.exp(-omega * dt);
-  const c = vel + omega * x;
-  const nx = (x + c * dt) * e;
-  const nv = (vel - omega * c * dt) * e;
-  return { pos: target + nx, vel: nv };
-}
-
-/** Pegas dianggap sudah diam di target. */
-export function settled(pos: number, vel: number, target: number): boolean {
-  return Math.abs(pos - target) < 0.0015 && Math.abs(vel) < 0.01;
 }
 
 /**
@@ -189,7 +191,9 @@ export function introOffset(
   durationMs = INTRO_MS,
   loops = 1,
 ): number {
-  if (n <= 1 || elapsedMs >= durationMs) return 0;
+  // Hanya pita melingkar: putaran penuh pada pita lurus akan menampilkan
+  // ruang kosong.
+  if (!wraps(n) || elapsedMs >= durationMs) return 0;
   const t = Math.max(0, elapsedMs) / durationMs;
   const eased = 1 - Math.pow(1 - t, 5);
   return loops * n * (1 - eased);
@@ -201,6 +205,6 @@ export function introOffset(
  * yang sedang tampak diteruskan tanpa lompatan dan tanpa memutar ulang.
  */
 export function nearestWrap(pos: number, target: number, n: number): number {
-  if (n <= 0) return pos;
+  if (!wraps(n)) return pos;
   return target + (mod(pos - target + n / 2, n) - n / 2);
 }

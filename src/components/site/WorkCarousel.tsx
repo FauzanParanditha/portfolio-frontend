@@ -59,7 +59,9 @@ export function WorkCarousel({
     };
   });
 
-  const cover = (p: Project, i: number, sizes: string) => (
+  // `priority` (preload) hanya di SATU salinan — kedua tampilan merender
+  // sampul yang sama, dan preload ganda membuang bandwidth.
+  const cover = (p: Project, sizes: string, priority = false) => (
     <ProjectCover
       alt=""
       title={p.title}
@@ -68,7 +70,7 @@ export function WorkCarousel({
       tags={p.tags?.map((t) => t.name) ?? []}
       src={p.coverImageUrl}
       sizes={sizes}
-      priority={i === 0}
+      priority={priority}
     />
   );
 
@@ -83,7 +85,7 @@ export function WorkCarousel({
           items={items}
           label={label}
           cta={cta}
-          covers={projects.map((p, i) => cover(p, i, "600px"))}
+          covers={projects.map((p) => cover(p, "600px"))}
         />
       </div>
 
@@ -115,7 +117,7 @@ export function WorkCarousel({
             >
               <article className="group relative">
                 <div className="relative aspect-[16/10] overflow-hidden rounded-[1.5rem]">
-                  {cover(p, i, "(min-width: 768px) 44vw, 82vw")}
+                  {cover(p, "(min-width: 768px) 44vw, 82vw", i === 0)}
                 </div>
                 <p className="text-clay mt-4 font-mono text-[11px] tracking-[0.18em] uppercase">
                   {[p.category, p.timeline].filter(Boolean).join(" · ")}

@@ -15,7 +15,7 @@
  *   u … + TAIL              langkah terakhir ditahan sebentar, lalu halaman
  *                            lanjut.
  */
-import { plateau } from "@/lib/helix";
+import { plateau } from "@/lib/scrollMotion";
 
 export const INTRO = 1;
 export const TAIL = 0.5;

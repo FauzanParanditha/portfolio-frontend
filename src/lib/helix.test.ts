@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  cardPose,
-  lerpFactor,
-  listOpacity,
-  plateau,
-  RADIUS,
-  VISIBLE_RANGE,
-} from "./helix";
+import { cardPose, listOpacity, RADIUS, VISIBLE_RANGE } from "./helix";
+import { lerpFactor, plateau } from "./scrollMotion";
 
 describe("helix", () => {
   it("jeda: kemajuan visual diam di sekitar tiap proyek, lalu berpindah", () => {
@@ -24,10 +18,10 @@ describe("helix", () => {
     }
   });
 
-  it("kartu depan tanpa rotasi/blur; kartu berikutnya ke kanan bawah, yang lewat ke kiri atas", () => {
+  it("kartu depan tanpa rotasi/kabut; kartu berikutnya ke kanan bawah, yang lewat ke kiri atas", () => {
     const front = cardPose(0, 1);
     expect(front.transform).toContain("translate3d(0.0px, 0.0px, 0.0px)");
-    expect(front.blur).toBe(0);
+    expect(front.haze).toBe(0);
     const next = cardPose(1, 1);
     const prev = cardPose(-1, 1);
     const xy = (t: string) =>
@@ -41,10 +35,11 @@ describe("helix", () => {
     expect(ny).toBeGreaterThan(0);
     expect(px).toBeLessThan(0);
     expect(py).toBeLessThan(0);
-    expect(next.blur).toBeGreaterThan(3);
-    expect(cardPose(2, 1).blur).toBeGreaterThan(next.blur);
-    expect(cardPose(3, 1).blur).toBeCloseTo(13.75); // referensi: 13,75 px di 90°
-    expect(cardPose(3.2, 1).blur).toBe(14);
+    // Kedalaman lewat kabut (opacity), bukan filter blur.
+    expect(next.haze).toBeGreaterThan(0.1);
+    expect(cardPose(2, 1).haze).toBeGreaterThan(next.haze);
+    expect(cardPose(3.4, 1).haze).toBeLessThanOrEqual(0.62);
+    expect(Object.keys(front)).not.toContain("blur");
   });
 
   it("diskalakan dengan lebar panggung; jauh dari depan tidak digambar", () => {

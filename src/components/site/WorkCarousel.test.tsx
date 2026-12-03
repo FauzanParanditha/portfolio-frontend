@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkCarousel } from "@/components/site/WorkCarousel";
 import type { Project } from "@/types/portfolio";
+import { stubMotionMedia } from "@/test/media";
 
 vi.mock("next/image", () => ({
   default: ({
@@ -57,6 +58,7 @@ function setGulir(y: number) {
   window.dispatchEvent(new Event("scroll"));
 }
 beforeEach(() => {
+  stubMotionMedia();
   vi.useFakeTimers();
   gulirY = 0;
   scrollTo.mockClear();
@@ -76,11 +78,13 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function (this: HTMLElement) {
       const top = this.dataset.testid === "carousel-container" ? -gulirY : 0;
+      // Panggung selebar 1440 px untuk menebak kartu yang diklik.
+      const panggung = this.getAttribute("aria-roledescription") === "carousel";
       return {
         top,
         bottom: top + 3150,
         left: 0,
-        width: 0,
+        width: panggung ? 1440 : 0,
         height: 0,
       } as DOMRect;
     },
@@ -197,9 +201,14 @@ describe("WorkCarousel (beranda)", () => {
     render(<WorkCarousel projects={enam} total={12} />);
     const s = stage();
     const counter = within(s).getByTestId("carousel-counter");
-    expect(
-      within(s).getByRole("button", { name: "Previous project" }),
-    ).toBeDisabled();
+    // Di ujung: aria-disabled (tetap bisa difokus), klik tanpa efek.
+    const prev = within(s).getByRole("button", { name: "Previous project" });
+    expect(prev).toHaveAttribute("aria-disabled", "true");
+    expect(prev).not.toBeDisabled();
+    prev.focus();
+    expect(prev).toHaveFocus();
+    fireEvent.click(prev);
+    expect(scrollTo).not.toHaveBeenCalled();
 
     fireEvent.click(within(s).getByRole("button", { name: "Next project" }));
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 450, behavior: "smooth" });
@@ -213,6 +222,131 @@ describe("WorkCarousel (beranda)", () => {
     jalan();
     expect(counter).toHaveAttribute("data-value", "01-06");
   });
+
+  it("pointer: ketuk kartu tengah membuka proyeknya; ketuk kartu samping menggulir ke sana", () => {
+    render(<WorkCarousel projects={enam} total={12} />);
+    const g = panggung();
+    fireEvent.pointerDown(g, {
+      button: 0,
+      clientX: 720,
+      clientY: 300,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(g, {
+      button: 0,
+      clientX: 721,
+      clientY: 301,
+      pointerId: 1,
+    });
+    expect(push).toHaveBeenCalledWith("/projects/project-1");
+
+    push.mockReset();
+    // Kartu di kanan (satu jarak kartu ≈ 595 px pada panggung 1440).
+    fireEvent.pointerDown(g, {
+      button: 0,
+      clientX: 1310,
+      clientY: 300,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(g, {
+      button: 0,
+      clientX: 1310,
+      clientY: 300,
+      pointerId: 1,
+    });
+    expect(push).not.toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 450, behavior: "smooth" });
+  });
+
+  it("pointercancel (gulir tegak di layar sentuh) bukan klik", () => {
+    render(<WorkCarousel projects={enam} total={12} />);
+    const g = panggung();
+    fireEvent.pointerDown(g, {
+      button: 0,
+      clientX: 720,
+      clientY: 300,
+      pointerId: 1,
+    });
+    fireEvent.pointerCancel(g, { clientX: 720, clientY: 300, pointerId: 1 });
+    expect(push).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
+    // Pointer capture lepas juga tidak memicu apa pun dan tidak macet.
+    fireEvent.pointerDown(g, {
+      button: 0,
+      clientX: 720,
+      clientY: 300,
+      pointerId: 2,
+    });
+    fireEvent.lostPointerCapture(g, { pointerId: 2 });
+    fireEvent.pointerUp(g, {
+      button: 0,
+      clientX: 720,
+      clientY: 300,
+      pointerId: 2,
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("geser tegak lalu lepas: bukan klik, pita tidak bergerak", () => {
+    render(<WorkCarousel projects={enam} total={12} />);
+    const g = panggung();
+    fireEvent.pointerDown(g, {
+      button: 0,
+      clientX: 720,
+      clientY: 300,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(g, { clientX: 722, clientY: 380, pointerId: 1 });
+    fireEvent.pointerUp(g, {
+      button: 0,
+      clientX: 722,
+      clientY: 420,
+      pointerId: 1,
+    });
+    expect(push).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("'View case' tetap elemen yang sama (fokus tidak hilang) saat proyek berganti", () => {
+    render(<WorkCarousel projects={enam} total={12} />);
+    const s = stage();
+    const link = within(s).getByRole("link", { name: "View case: Project 1" });
+    link.focus();
+    act(() => setGulir(450));
+    jalan();
+    const now = within(s).getByRole("link", { name: "View case: Project 2" });
+    expect(now).toBe(link);
+    expect(now).toHaveFocus();
+    expect(now).toHaveAttribute("href", "/projects/project-2");
+  });
+
+  it.each([1, 2, 3])(
+    "pita DOM untuk n=%i: tanpa bungkus, kartu tidak melompat sisi",
+    (n) => {
+      const list = enam.slice(0, n);
+      render(<WorkCarousel projects={list} total={n} />);
+      const kartu = [
+        ...panggung().querySelectorAll<HTMLElement>(
+          ":scope > [aria-hidden] > div",
+        ),
+      ];
+      expect(kartu).toHaveLength(n);
+      const x = (el: HTMLElement) =>
+        Number(el.style.transform.match(/translate3d\((-?[\d.]+)px/)?.[1] ?? 0);
+      // Di proyek 1 semua kartu lain di KANAN (tidak ada yang dibungkus ke kiri).
+      kartu.forEach((k, i) => {
+        if (i === 0) expect(x(k)).toBe(0);
+        else expect(x(k)).toBeGreaterThan(0);
+      });
+      if (n === 1) {
+        expect(
+          screen
+            .queryAllByRole("button", { name: /project$/ })
+            .every((b) => b.getAttribute("aria-disabled") === "true"),
+        ).toBe(true);
+      }
+    },
+  );
 
   it("panah kiri/kanan saat panggung difokus; Enter membuka proyek aktif", () => {
     render(<WorkCarousel projects={enam} total={12} />);
