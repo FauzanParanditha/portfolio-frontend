@@ -130,4 +130,60 @@ describe("ProjectFinder", () => {
     expect(within(panel).getByText(/200 ·/)).toBeInTheDocument();
     expect(within(panel).getByText('"slug"')).toBeInTheDocument();
   });
+
+  it("daftar kosong (API mati saat render): pesan wajar, tanpa 'Surprise me'", () => {
+    render(<ProjectFinder projects={[]} apiBase="http://api.test/api/v1" />);
+    expect(
+      screen.getAllByText("Projects could not be loaded just now.").length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/No all projects yet/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Surprise me/ })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /See all projects/ }),
+    ).toHaveAttribute("href", "/projects");
+  });
+
+  it("panel developer tanpa alamat API: pesan, bukan 'Loading…' selamanya", async () => {
+    render(<ProjectFinder projects={P} apiBase="" />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /see the API response/ }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(/API address is not configured/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Loading…")).toBeNull();
+  });
+
+  it("respons yang datang setelah dibatalkan tidak ditampilkan", async () => {
+    let selesai: (r: unknown) => void = () => {};
+    fetchMock.mockImplementation(
+      () => new Promise((resolve) => (selesai = resolve)),
+    );
+    const { unmount } = render(
+      <ProjectFinder projects={P} apiBase="http://api.test/api/v1" />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /see the API response/ }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    // Pilihan berganti → permintaan lama dibatalkan.
+    fireEvent.change(screen.getByRole("combobox", { name: "Technology" }), {
+      target: { value: "Go" },
+    });
+    await act(async () => {
+      selesai({
+        status: 200,
+        text: async () => JSON.stringify({ data: "lama" }),
+      });
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(screen.queryByText('"lama"')).toBeNull();
+    unmount();
+  });
 });

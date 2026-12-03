@@ -9,6 +9,7 @@ import {
   type FinderProject,
   categoriesOf,
   categoryLabel,
+  combos,
   describeCombo,
   filterProjects,
   suggestions,
@@ -65,6 +66,10 @@ export function ProjectFinder({
     [projects, combo],
   );
   const shown = results.slice(0, SHOWN);
+  // Tanpa satu proyek pun (API tidak terjangkau saat render): kalimatnya tetap
+  // ada, tetapi hasil diganti pesan yang wajar dan "Surprise me" disembunyikan.
+  const noData = projects.length === 0;
+  const canSurprise = combos(projects).length > 0;
 
   const choose = (next: Combo) => {
     setCombo(next);
@@ -72,8 +77,9 @@ export function ProjectFinder({
   };
 
   const viewAll = projectsHref({ tag: combo.tag || undefined });
-  const summary =
-    results.length === 0
+  const summary = noData
+    ? "Projects could not be loaded just now."
+    : results.length === 0
       ? `No ${describeCombo(combo)} yet.`
       : `${results.length} ${results.length === 1 ? "project" : "projects"}: ${shown
           .map((p) => p.title)
@@ -135,17 +141,19 @@ export function ProjectFinder({
               "No match yet"
             )}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              const next = surprise(projects, combo);
-              if (next) choose(next);
-            }}
-            className="border-cream/15 text-cream/85 hover:bg-ember hover:text-ink hover:border-ember focus-visible:outline-ember inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <Shuffle aria-hidden="true" className="size-4" />
-            Surprise me
-          </button>
+          {canSurprise ? (
+            <button
+              type="button"
+              onClick={() => {
+                const next = surprise(projects, combo);
+                if (next) choose(next);
+              }}
+              className="border-cream/15 text-cream/85 hover:bg-ember hover:text-ink hover:border-ember focus-visible:outline-ember inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <Shuffle aria-hidden="true" className="size-4" />
+              Surprise me
+            </button>
+          ) : null}
         </div>
       </form>
 
@@ -156,6 +164,19 @@ export function ProjectFinder({
       >
         {devOpen ? (
           <DevPanel apiBase={apiBase} combo={combo} />
+        ) : noData ? (
+          <div className="flex h-full flex-col justify-center px-5 sm:px-7">
+            <p className="text-cream text-lg font-medium">
+              Projects could not be loaded just now.
+            </p>
+            <Link
+              href="/projects"
+              className="text-ember-hot hover:text-peach focus-visible:outline-ember mt-3 inline-flex min-h-11 items-center gap-1 self-start rounded-md font-medium focus-visible:outline-2"
+            >
+              See all projects
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
         ) : results.length === 0 ? (
           <Empty
             key={serial}
@@ -381,6 +402,8 @@ function DevPanel({ apiBase, combo }: { apiBase: string; combo: Combo }) {
   }, []);
 
   useEffect(() => {
+    // Tanpa alamat API tidak ada yang bisa diminta; pesannya dirender di
+    // bawah (bukan "Loading…" selamanya).
     if (!base) return;
     const controller = new AbortController();
     let timedOut = false;
@@ -405,7 +428,9 @@ function DevPanel({ apiBase, combo }: { apiBase: string; combo: Combo }) {
         } catch {
           /* bukan JSON: tampilkan apa adanya */
         }
-        if (!mounted.current) return;
+        // Dibatalkan (pilihan berganti, panel ditutup) setelah isi diterima:
+        // respons lama tidak boleh menimpa yang baru.
+        if (!mounted.current || controller.signal.aborted) return;
         setState({
           kind: "ok",
           status: res.status,
@@ -458,7 +483,11 @@ function DevPanel({ apiBase, combo }: { apiBase: string; combo: Combo }) {
         tabIndex={0}
         className="focus-visible:outline-ember min-h-0 flex-1 overflow-auto px-5 pb-3 leading-[1.6] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-7"
       >
-        {state.kind === "loading" ? (
+        {!base ? (
+          <p className="text-dust font-sans">
+            The API address is not configured for this build.
+          </p>
+        ) : state.kind === "loading" ? (
           <p className="text-dust">Loading…</p>
         ) : state.kind === "error" ? (
           <p className="text-dust font-sans">{state.message}</p>
