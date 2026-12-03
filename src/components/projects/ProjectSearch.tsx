@@ -46,28 +46,28 @@ export function ProjectSearch({ initialQuery }: { initialQuery: string }) {
   }, [value, initialQuery, router, searchParams]);
 
   return (
-    <div className="relative mt-16 max-w-xl">
+    <div className="relative w-full max-w-xl">
       <Search
-        className="text-muted-foreground absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2"
+        className="text-muted-foreground absolute top-1/2 left-5 h-4 w-4 -translate-y-1/2"
         aria-hidden="true"
       />
       <label htmlFor="cari-proyek" className="sr-only">
-        Cari proyek
+        Search projects
       </label>
       <Input
         id="cari-proyek"
         type="search"
-        placeholder="Search works..."
+        placeholder="Search projects"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="border-border focus-visible:border-primary rounded-none border-0 border-b bg-transparent px-0 py-6 pl-10 text-lg shadow-none focus-visible:ring-0"
+        className="bg-paper border-ink/15 focus-visible:border-clay focus-visible:ring-clay placeholder:text-stone h-14 rounded-full pr-12 pl-12 text-lg shadow-none focus-visible:ring-1 focus-visible:ring-offset-0 md:text-lg"
       />
       {value ? (
         <button
           type="button"
           onClick={() => setValue("")}
-          aria-label="Kosongkan pencarian"
-          className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center transition-colors"
+          aria-label="Clear search"
+          className="text-muted-foreground hover:text-foreground focus-visible:outline-clay absolute top-1/2 right-1.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full transition-colors focus-visible:outline-2"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

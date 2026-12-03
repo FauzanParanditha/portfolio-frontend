@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { parseProjectsQuery, projectsHref, projectsMeta } from "./projectsMeta";
+import {
+  MAX_QUERY_LENGTH,
+  parseProjectsQuery,
+  projectsHref,
+  projectsMeta,
+} from "./projectsMeta";
 
 const TAGS = ["Go", "Next.js", "PostgreSQL"];
 const query = (q = "", tag = "", page = 1) => ({ q, tag, page });
@@ -29,6 +34,15 @@ describe("parseProjectsQuery", () => {
     expect(
       parseProjectsQuery({ q: ["a", "b"], tag: ["Go", "x"], page: ["2", "9"] }),
     ).toEqual({ q: "a", tag: "Go", page: 2 });
+  });
+
+  it("kata kunci dan tag yang terlalu panjang dipotong", () => {
+    const parsed = parseProjectsQuery({
+      q: "x".repeat(500),
+      tag: "y".repeat(500),
+    });
+    expect(parsed.q).toHaveLength(MAX_QUERY_LENGTH);
+    expect(parsed.tag).toHaveLength(MAX_QUERY_LENGTH);
   });
 });
 

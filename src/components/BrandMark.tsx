@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Tanda merek situs: satu rak server — tiga unit, satu lampu status menyala.
- * Diambil dari tema beranda (tur ruang server).
+ * Diambil dari tur ruang server (/playground).
  *
  * Bentuknya HARUS sama dengan `src/app/icon.svg` (favicon); test di
  * `BrandMark.test.tsx` membandingkan keduanya supaya tidak melenceng.

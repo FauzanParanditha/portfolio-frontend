@@ -12,10 +12,12 @@ vi.mock("@/lib/server/portfolio", () => ({
 }));
 
 // notFound() asli melempar error khusus Next; cukup tiru perilaku melemparnya.
+// usePathname dipakai navigasi situs (SiteNav) di kerangka halaman.
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
+  usePathname: () => "/projects/proyek-uji",
 }));
 
 // next/image butuh konfigurasi runtime Next; di sini cukup <img> biasa supaya
@@ -100,7 +102,13 @@ describe("Halaman detail proyek — penyaringan URL", () => {
         (a) => a.getAttribute("href") ?? "",
       );
       // Regex, bukan `startsWith("http")`: prefiks saja meloloskan `httpx:`.
-      expect(hrefs.every((h) => /^(\/|https?:\/\/)/.test(h))).toBe(true);
+      // `mailto:` berasal dari footer situs (alamat surel dari konfigurasi) dan
+      // `#isi` dari tautan lompat kerangka — keduanya bukan data proyek.
+      expect(hrefs.length).toBeGreaterThan(0);
+      expect(hrefs.every((h) => /^(\/|#|https?:\/\/|mailto:)/.test(h))).toBe(
+        true,
+      );
+      expect(hrefs.some((h) => /script:|data:/i.test(h))).toBe(false);
     },
   );
 
@@ -179,5 +187,33 @@ describe("Halaman detail proyek — penyaringan URL", () => {
     const aksi = demo.parentElement as HTMLElement;
     expect(aksi).toHaveClass("shrink-0", "whitespace-nowrap");
     expect(demo.querySelector("svg")).toHaveClass("shrink-0");
+  });
+});
+
+describe("Halaman detail proyek — diagram alur", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("diagram 'How a payment moves' hanya di registrar-payment-gateway", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { unmount } = await renderPage(
+      makeProject({ slug: "registrar-payment-gateway" }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "How a payment moves" }),
+    ).toBeInTheDocument();
+    unmount();
+
+    await renderPage(makeProject({ slug: "payhub-payment-aggregator" }));
+    expect(
+      screen.queryByRole("heading", { name: "How a payment moves" }),
+    ).toBeNull();
   });
 });

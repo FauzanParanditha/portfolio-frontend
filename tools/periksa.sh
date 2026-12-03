@@ -55,9 +55,9 @@ LEWATI_DIR=()            # folder tambahan yang tidak dipindai, mis. (.output .t
 # dicocokkan ke "berkas:isi baris" (tanpa nomor baris, spasi awal dibuang).
 # Tulis sesempit mungkin dan beri alasan di komentar — jangan melebarkan POLA.
 KECUALI=(
-  # Tiga skrip inline di <head> yang harus jalan SEBELUM paint pertama (mode
-  # tur, intro, tema). Isinya konstanta di kode sendiri, bukan masukan pengguna.
-  '^src/app/layout\.tsx:<script dangerouslySetInnerHTML=\{\{ __html: (TOUR_MODE_SCRIPT|INTRO_SESSION_SCRIPT|THEME_SCRIPT) \}\} />$'
+  # Satu skrip inline di <head> yang harus jalan SEBELUM paint pertama (tema
+  # area kerja). Isinya konstanta di kode sendiri, bukan masukan pengguna.
+  '^src/app/layout\.tsx:<script dangerouslySetInnerHTML=\{\{ __html: THEME_SCRIPT \}\} />$'
 )
 
 # Yang DIKIRIM: folder bundel peramban dan/atau binary/folder hasil build

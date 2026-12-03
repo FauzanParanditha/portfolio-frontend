@@ -1,5 +1,6 @@
 import { BrandMark } from "@/components/BrandMark";
 import type { ErrorInfo } from "@/lib/errorInfo";
+import { cn } from "@/lib/utils";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
@@ -103,22 +104,51 @@ export function ErrorDetails({ message, digest }: ErrorInfo) {
   );
 }
 
-/** Layar penuh dengan tanda merek di atas: untuk galat di luar kerangka admin. */
-export function ErrorPage({ children }: { children: ReactNode }) {
+/**
+ * Layar penuh dengan tanda merek di atas: untuk galat di luar kerangka admin.
+ *
+ * `site`: galat di halaman publik — dibungkus `.site` (palet krem & bara,
+ * huruf Outfit) dengan cahaya bara di belakang isi, supaya layar galat tidak
+ * tampak berasal dari aplikasi lain. Tanpa `site` (/auth, kerangka admin)
+ * warnanya mengikuti tema area kerja seperti sebelumnya.
+ */
+export function ErrorPage({
+  children,
+  site = false,
+}: {
+  children: ReactNode;
+  site?: boolean;
+}) {
   return (
-    <div className="bg-background text-foreground flex min-h-dvh flex-col">
-      <header className="px-4 py-4 sm:px-6">
+    <div
+      className={cn(
+        "bg-background text-foreground flex min-h-dvh flex-col",
+        site && "site relative overflow-hidden",
+      )}
+    >
+      {site ? (
+        <div
+          aria-hidden="true"
+          className="ember-fluid pointer-events-none absolute -right-32 -bottom-40 size-[28rem] rounded-full opacity-60 blur-3xl sm:size-[40rem]"
+        />
+      ) : null}
+      <header className="relative px-4 py-4 sm:px-6">
         <Link
           href="/"
           className={`inline-flex min-h-11 items-center gap-2.5 rounded-sm ${focusRing}`}
         >
           <BrandMark className="size-7" />
-          <span className="text-sm font-semibold tracking-tight">
-            PARANDITHA
+          <span
+            className={cn(
+              "text-sm font-semibold tracking-tight",
+              site && "text-base normal-case",
+            )}
+          >
+            {site ? "Paranditha" : "PARANDITHA"}
           </span>
         </Link>
       </header>
-      <main className="flex flex-1 items-center justify-center px-4 pt-6 pb-24">
+      <main className="relative flex flex-1 items-center justify-center px-4 pt-6 pb-24">
         {children}
       </main>
     </div>

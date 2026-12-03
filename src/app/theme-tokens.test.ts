@@ -28,6 +28,9 @@ const tema: Record<string, Tokens> = {
   // Area kerja: yang tidak ditimpa jatuh ke bawaan.
   gelap: { ...bawaan, ...block(':root[data-theme="dark"]') },
   terang: { ...bawaan, ...block(':root[data-theme="light"]') },
+  // Halaman publik yang dibungkus `.site` (palet krem & bara): token yang
+  // tidak ditimpa jatuh ke bawaan.
+  situs: { ...bawaan, ...block(".site") },
 };
 
 // --- warna -----------------------------------------------------------------
@@ -193,6 +196,25 @@ describe("token tema", () => {
   });
 });
 
+describe("token situs publik (.site)", () => {
+  it("menimpa setiap token warna bawaan — tidak ada yang bocor dari tema gelap", () => {
+    const warnaBawaan = Object.keys(bawaan)
+      .filter((k) => k !== "--radius")
+      .sort();
+    expect(Object.keys(block(".site")).sort()).toEqual(warnaBawaan);
+  });
+
+  it("menyatakan color-scheme terang, dan `:root` (area kerja, /playground) tetap gelap", () => {
+    const situs = css.slice(css.indexOf(".site {"));
+    expect(situs.slice(0, situs.indexOf("}"))).toMatch(
+      /color-scheme:\s*light;/,
+    );
+    const akar = css.slice(css.indexOf(":root {"));
+    expect(akar.slice(0, akar.indexOf("}"))).toMatch(/color-scheme:\s*dark;/);
+    expect(bawaan["--background"]).toBe("0 0% 0%");
+  });
+});
+
 describe("toast: model kontras di atas sesuai kodenya", () => {
   const toast = readFileSync(join(akar, "src/components/ui/toast.tsx"), "utf8");
 
@@ -258,8 +280,6 @@ describe("area kerja tidak memakai warna yang hanya cocok untuk satu tema", () =
   const TETAP = new RegExp(
     `^(?:text|bg|border|outline|decoration|ring|ring-offset|accent|fill|stroke|from|to|via|divide|placeholder|caret|shadow)-(?:white|black|(?:${PALET})-\\d{2,3}|\\[#[0-9a-fA-F]{3,8}\\])(?:/\\d+)?$`,
   );
-  // Utilitas di globals.css yang membungkus warna tetap untuk beranda gelap.
-  const UTILITAS_GELAP = new Set(["section-title", "body-copy"]);
 
   /** Kelas berwarna tetap di `sumber`, apa pun variannya (`hover:`, `data-[…]:`, `2xl:`). */
   function warnaTetap(sumber: string): string[] {
@@ -268,16 +288,16 @@ describe("area kerja tidak memakai warna yang hanya cocok untuk satu tema", () =
       const utilitas = bagian.pop() ?? "";
       // Varian `light:` memang ditulis untuk satu tema — itu pasangannya.
       if (bagian.includes("light")) return false;
-      return TETAP.test(utilitas) || UTILITAS_GELAP.has(utilitas);
+      return TETAP.test(utilitas);
     });
   }
 
   it("penjaganya mengenali kelas bervarian", () => {
     expect(
       warnaTetap(
-        'className="text-white hover:bg-black/80 data-[state=open]:bg-white 2xl:text-zinc-400 group-[.x]:text-red-300 bg-[#fff] section-title"',
+        'className="text-white hover:bg-black/80 data-[state=open]:bg-white 2xl:text-zinc-400 group-[.x]:text-red-300 bg-[#fff]"',
       ),
-    ).toHaveLength(7);
+    ).toHaveLength(6);
     expect(
       warnaTetap(
         'className="light:bg-amber-500 text-foreground bg-card/50 outline-ring eyebrow"',

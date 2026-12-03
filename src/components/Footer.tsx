@@ -1,11 +1,19 @@
 import { GithubIcon, LinkedinIcon } from "@/components/icons/BrandIcons";
-import { CONTACT_CHANNELS } from "@/content/profile";
-import { Mail } from "lucide-react";
+import { CONTACT_CHANNELS, CV_URL, PROFILE } from "@/content/profile";
+import { cn } from "@/lib/utils";
+import { ArrowUpRight, Mail } from "lucide-react";
 import Link from "next/link";
 
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember";
+
+/**
+ * Footer situs publik: pita tinta dengan nama besar yang terpotong di bawah.
+ * Komponen SERVER.
+ */
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
-  // Sumber yang sama dengan kartu kontak: surel dan lokasi dari env tidak
+  // Sumber yang sama dengan blok kontak: surel dan lokasi dari env tidak
   // boleh tampil berbeda di dua tempat pada halaman yang sama.
   const email = CONTACT_CHANNELS.find((channel) => channel.title === "Email");
   const location = CONTACT_CHANNELS.find(
@@ -16,13 +24,13 @@ export const Footer = () => {
     // external: true untuk tautan http (dibuka tab baru + rel aman); mailto tidak.
     {
       icon: GithubIcon,
-      href: "https://github.com/FauzanParanditha",
+      href: PROFILE.githubUrl,
       label: "GitHub",
       external: true,
     },
     {
       icon: LinkedinIcon,
-      href: "https://www.linkedin.com/in/paranditha/",
+      href: PROFILE.linkedinUrl,
       label: "LinkedIn",
       external: true,
     },
@@ -35,69 +43,96 @@ export const Footer = () => {
   ];
 
   const quickLinks = [
-    { name: "About", href: "#about" },
-    { name: "Experience", href: "#experience" },
-    { name: "Projects", href: "#projects" },
-    { name: "Contact", href: "#contact" },
+    // Sama dengan navigasi atas: "Work" menuju bagian Selected work di beranda.
+    { name: "Work", href: "/#work" },
+    { name: "Stack", href: "/#stack" },
+    { name: "Contact", href: "/#contact" },
   ];
 
   return (
-    <footer className="border-thin border-t bg-zinc-950 pt-32 pb-16">
-      <div className="container mx-auto px-6">
-        <div className="border-thin flex flex-col items-start justify-between gap-16 border-b pb-16 md:flex-row">
-          <div className="flex w-full flex-col gap-8 md:w-1/2">
-            <div className="section-title">
-              Fauzan <br /> Paranditha
-            </div>
-            <p className="max-w-lg text-xl leading-relaxed font-medium mix-blend-difference md:text-2xl">
-              Backend-leaning fullstack programmer. I build Go APIs and Next.js
-              interfaces that stay readable as the product grows.
+    <footer className="band-ink border-cream/10 relative overflow-hidden border-t">
+      <div className="mx-auto w-full max-w-[1400px] px-5 pt-24 sm:px-8 md:pt-32 lg:px-14">
+        <div className="border-cream/10 grid gap-14 border-b pb-16 md:grid-cols-12">
+          <div className="md:col-span-6">
+            <p className="text-cream max-w-md text-2xl leading-snug font-medium tracking-tight md:text-3xl">
+              I build web applications that stay maintainable as they grow.
             </p>
+            {CV_URL ? (
+              <a
+                href={CV_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  "text-ember-hot mt-8 inline-flex min-h-11 items-center gap-1.5 rounded-full text-lg font-medium underline-offset-8 hover:underline",
+                  focusRing,
+                )}
+              >
+                Download CV
+                <ArrowUpRight aria-hidden="true" className="size-4" />
+              </a>
+            ) : null}
           </div>
 
-          <div className="flex w-full flex-col gap-16 sm:flex-row md:w-1/2 md:justify-end md:gap-32">
-            <div className="flex flex-col gap-6">
-              <span className="eyebrow">[ NAVIGATION ]</span>
-              <nav aria-label="Navigasi footer" className="flex flex-col gap-4">
-                {quickLinks.map((link) => (
+          <nav
+            aria-label="Footer"
+            className="md:col-span-3 md:col-start-8 lg:col-span-2 lg:col-start-9"
+          >
+            <ul className="flex flex-col gap-1">
+              {quickLinks.map((link) => (
+                <li key={link.name}>
                   <Link
-                    key={link.name}
                     href={link.href}
-                    className="rounded-sm text-lg font-bold tracking-widest uppercase underline-offset-8 transition-all hover:underline focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 focus-visible:outline-hidden"
+                    className={cn(
+                      "text-cream/80 hover:text-cream flex min-h-11 items-center rounded-sm text-lg transition-colors",
+                      focusRing,
+                    )}
                   >
                     {link.name}
                   </Link>
-                ))}
-              </nav>
-            </div>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-            <div className="flex flex-col gap-6">
-              <span className="eyebrow">[ SOCIALS ]</span>
-              <nav aria-label="Tautan sosial" className="flex flex-col gap-4">
-                {socialLinks.map((social) => (
+          <nav aria-label="Social" className="md:col-span-2">
+            <ul className="flex flex-col gap-1">
+              {socialLinks.map((social) => (
+                <li key={social.label}>
                   <a
-                    key={social.label}
                     href={social.href}
                     {...(social.external
                       ? { target: "_blank", rel: "noopener noreferrer" }
                       : {})}
-                    className="flex items-center gap-3 rounded-sm text-lg font-bold tracking-widest uppercase underline-offset-8 transition-all hover:underline focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 focus-visible:outline-hidden"
+                    className={cn(
+                      "text-cream/80 hover:text-cream flex min-h-11 items-center gap-3 rounded-sm text-lg transition-colors",
+                      focusRing,
+                    )}
                   >
-                    <social.icon className="h-5 w-5" aria-hidden="true" />
+                    <social.icon className="size-4" aria-hidden="true" />
                     {social.label}
                   </a>
-                ))}
-              </nav>
-            </div>
-          </div>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
-        {/* Bottom Section */}
-        <div className="eyebrow flex flex-col items-center justify-between gap-6 pt-8 tabular-nums md:flex-row">
-          <p>© {currentYear} FAUZAN PARANDITHA.</p>
+        <div className="text-dust flex flex-col gap-2 py-8 font-mono text-[11px] tracking-[0.18em] uppercase tabular-nums sm:flex-row sm:justify-between">
+          <p>© {currentYear} Fauzan Paranditha</p>
           <p>{(location?.value ?? "Tangerang Selatan, ID").toUpperCase()}</p>
-          <p>ALL RIGHTS RESERVED.</p>
+          <p>All rights reserved</p>
         </div>
+      </div>
+
+      {/* Nama raksasa yang terpotong tepi bawah: penutup halaman. Hiasan —
+          namanya sudah dibaca di atas. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none -mb-[0.22em] text-center leading-none font-semibold tracking-[-0.06em] select-none"
+      >
+        <span className="from-ember-hot via-ember to-rust inline-block bg-gradient-to-b bg-clip-text text-[clamp(4rem,19.5vw,22rem)] text-transparent">
+          paranditha
+        </span>
       </div>
     </footer>
   );

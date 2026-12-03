@@ -1,3 +1,5 @@
+import type { FinderProject } from "@/lib/finder";
+import { safeImageSrc } from "@/lib/safeUrl";
 import { serverApiBase } from "@/lib/server/apiBase";
 import type {
   Experience,
@@ -147,18 +149,55 @@ export async function getProjectsPage(params: {
  * proyeknya kecil sehingga ini lebih murah daripada menambah endpoint baru.
  */
 export async function getUsedProjectTags(): Promise<string[]> {
+  return (await getProjectIndex()).usedTags;
+}
+
+/** Ringkasan seluruh proyek: jumlah, tag yang dipakai, dan data kalimat pencari. */
+export interface ProjectIndex {
+  total: number;
+  usedTags: string[];
+  /** Ringkasan kecil semua proyek untuk kalimat pencari di hero. */
+  finder: FinderProject[];
+}
+
+/**
+ * Satu permintaan berlimit besar untuk semua yang butuh "daftar seluruh
+ * proyek": chip tag di `/projects`, dan kalimat pencari di hero beranda.
+ * URL-nya sama di kedua tempat, jadi cache `fetch` Next menyatukannya.
+ *
+ * `limit=50` = batas atas backend (handler memotong nilai yang lebih besar);
+ * meminta lebih hanya menyesatkan pembaca kode. Bila proyek melebihi 50,
+ * daftar ini perlu dipaginasi.
+ */
+export async function getProjectIndex(): Promise<ProjectIndex> {
   const json = await getJson<ProjectListResponse<Project>>(
-    "/projects?page=1&limit=100",
+    "/projects?page=1&limit=50",
   );
+  const data = json?.data ?? [];
 
   const names = new Set<string>();
-  for (const project of json?.data ?? []) {
+  for (const project of data) {
     for (const tag of project.tags ?? []) {
       if (tag.name) names.add(tag.name);
     }
   }
 
-  return Array.from(names).sort((a, b) => a.localeCompare(b));
+  const total = json?.meta?.total;
+  return {
+    total:
+      typeof total === "number" && Number.isFinite(total) ? total : data.length,
+    finder: data.map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      category: p.category || undefined,
+      role: p.role || undefined,
+      tags: (p.tags ?? []).map((t) => t.name).filter(Boolean),
+      // Disaring di server juga (pertahanan berlapis): yang terserialisasi
+      // ke payload klien hanya URL gambar yang memang boleh dipakai.
+      coverImageUrl: safeImageSrc(p.coverImageUrl) ?? undefined,
+    })),
+    usedTags: Array.from(names).sort((a, b) => a.localeCompare(b)),
+  };
 }
 
 /**

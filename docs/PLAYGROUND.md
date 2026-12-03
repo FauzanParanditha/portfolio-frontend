@@ -16,8 +16,8 @@ Tahap 2 menambah tiga stasiun di lobi:
 | Experience  | Papan di dinding barat (`LOG`) | Riwayat kerja dari `/experiences`            | Tautan ke `/#experience`        |
 | Contact     | Kotak surat (`MSG`)            | Form kontak yang sama dengan beranda         | Tautan ke `/#contact`           |
 
-Ruangan dan komponen scene yang sama dipakai tur dengan scroll di beranda
-(`/`) — lihat [TOUR.md](TOUR.md).
+Ruangan ini dulu juga menjadi latar tur dengan scroll di beranda. Beranda
+sekarang tanpa 3D; `/playground` satu-satunya halaman yang memuat three.js.
 
 ## Cara pakai
 
@@ -209,5 +209,5 @@ Jalankan backend + `pnpm dev`, buka `/playground`, lalu periksa:
 ## Belum dikerjakan (tahap berikutnya)
 
 - Paket data di kabel dan animasi rak saat status berubah.
-- Tur dengan scroll kini menjadi beranda (tahap 5); pengukuran di perangkat
-  sungguhan dan yang masih terbuka ada di [TOUR.md](TOUR.md).
+- Tur dengan scroll sempat menjadi beranda (tahap 5), lalu diganti beranda
+  tanpa 3D; kodenya dihapus (lihat riwayat git untuk `src/components/tour`).

@@ -127,7 +127,7 @@ src/
 
 ## Tema (terang / gelap / ikut sistem)
 
-- Hanya **area kerja** (`/admin`, `/auth/*`) yang bertema. Halaman publik sengaja tetap gelap.
+- Hanya **area kerja** (`/admin`, `/auth/*`) yang bertema. Halaman publik punya satu tampilan sendiri: palet krem & bara di bawah kelas `.site` (`src/components/site/SiteShell.tsx`, blok `.site` di `globals.css`), yang menimpa token hanya untuk isinya — `:root` tetap gelap untuk area kerja dan `/playground`.
 - Pilihan disimpan di `localStorage` (`app-theme`); tanpa pilihan = mengikuti perangkat. Logikanya di `src/lib/theme.ts`, dipasang sebagai `<html data-theme="light|dark">` oleh skrip di `<head>` (sebelum paint) dan dijaga `ThemeController`.
 - Warnanya token di `src/app/globals.css` (blok `:root[data-theme=...]`). Di area kerja pakai kelas token (`bg-card`, `text-muted-foreground`, `outline-ring`, …), **jangan** `text-white` / `bg-black` / `text-zinc-*`: warna itu tidak ikut berganti tema. Bila memang perlu warna khusus satu tema, pakai varian `light:`.
 - Varian `app:` = gaya yang hanya berlaku di area kerja (dipakai `Button`, `Input`, `Textarea`, `Dialog`), supaya halaman publik tidak ikut berubah. Kelas `app:` menang atas `className` biasa (`tailwind-merge` tidak menganggapnya bentrok), jadi untuk menimpanya di area kerja tulis penggantinya dengan `app:` juga.
