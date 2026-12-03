@@ -15,6 +15,13 @@ export interface ProjectsQuery {
   page: number;
 }
 
+/**
+ * Panjang maksimum kata kunci pencarian. Kueri yang lebih panjang dipotong:
+ * tidak ada judul proyek sepanjang itu, dan kueri acak yang panjang hanya
+ * membebani backend (LIKE di beberapa kolom) dan mengisi cache data Next.
+ */
+export const MAX_QUERY_LENGTH = 100;
+
 /** Baca kueri dari `searchParams`; nilai yang tak masuk akal jatuh ke bawaan. */
 export function parseProjectsQuery(params: {
   q?: string | string[];
@@ -26,8 +33,8 @@ export function parseProjectsQuery(params: {
   const first = (value?: string | string[]) =>
     (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
   return {
-    q: first(params.q),
-    tag: first(params.tag),
+    q: first(params.q).slice(0, MAX_QUERY_LENGTH).trim(),
+    tag: first(params.tag).slice(0, MAX_QUERY_LENGTH).trim(),
     page: Math.max(1, Number.parseInt(first(params.page) || "1", 10) || 1),
   };
 }

@@ -1,4 +1,5 @@
 import type { FinderProject } from "@/lib/finder";
+import { safeImageSrc } from "@/lib/safeUrl";
 import { serverApiBase } from "@/lib/server/apiBase";
 import type {
   Experience,
@@ -162,13 +163,16 @@ export interface ProjectIndex {
 
 /**
  * Satu permintaan berlimit besar untuk semua yang butuh "daftar seluruh
- * proyek": chip tag di `/projects`, dan pilihan slug + tag di playground
- * beranda. URL-nya sama di kedua tempat, jadi cache `fetch` Next
- * menyatukannya.
+ * proyek": chip tag di `/projects`, dan kalimat pencari di hero beranda.
+ * URL-nya sama di kedua tempat, jadi cache `fetch` Next menyatukannya.
+ *
+ * `limit=50` = batas atas backend (handler memotong nilai yang lebih besar);
+ * meminta lebih hanya menyesatkan pembaca kode. Bila proyek melebihi 50,
+ * daftar ini perlu dipaginasi.
  */
 export async function getProjectIndex(): Promise<ProjectIndex> {
   const json = await getJson<ProjectListResponse<Project>>(
-    "/projects?page=1&limit=100",
+    "/projects?page=1&limit=50",
   );
   const data = json?.data ?? [];
 
@@ -190,7 +194,9 @@ export async function getProjectIndex(): Promise<ProjectIndex> {
       category: p.category || undefined,
       role: p.role || undefined,
       tags: (p.tags ?? []).map((t) => t.name).filter(Boolean),
-      coverImageUrl: p.coverImageUrl || undefined,
+      // Disaring di server juga (pertahanan berlapis): yang terserialisasi
+      // ke payload klien hanya URL gambar yang memang boleh dipakai.
+      coverImageUrl: safeImageSrc(p.coverImageUrl) ?? undefined,
     })),
     usedTags: Array.from(names).sort((a, b) => a.localeCompare(b)),
   };
