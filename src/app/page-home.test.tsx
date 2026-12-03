@@ -1,28 +1,45 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { describe, expect, it, vi } from "vitest";
 
 /**
- * Isi beranda dicek dari sumbernya (komponen server async dengan banyak data):
- * bento "Built to stay readable." sudah dicabut, diagram alur pindah ke
- * halaman detail proyeknya, dan statistik "76%" tidak ditampilkan lagi.
+ * Beranda dirender sungguhan (komponen server async, data ditiru):
+ * bento "Built to stay readable." sudah dicabut, diagram alur tinggal di
+ * halaman detail proyeknya, dan statistik "76% handler tests" tidak tampil.
  */
-const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
+vi.mock("@/lib/server/portfolio", () => ({
+  getFeaturedProjects: async () => [],
+  getProjectIndex: async () => ({ total: 0, usedTags: [], finder: [] }),
+  getExperiences: async () => [],
+  getTags: async () => [{ id: "t", name: "Go", type: "language" }],
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push: () => {} }),
+}));
+vi.mock("next/image", () => ({
+  default: ({
+    src,
+    alt,
+  }: Pick<ComponentProps<"img">, "alt"> & { src: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} />
+  ),
+}));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+
+import Home from "@/app/page";
 
 describe("beranda", () => {
-  it("tanpa FocusBento dan tanpa diagram alur", () => {
-    const home = read("src/app/page.tsx");
-    expect(home).not.toMatch(/FocusBento|BackendFlow/);
-  });
-
-  it("statistik 'Handler tests' (76%) tidak dirender di bagian mana pun", () => {
-    const pakai = [
-      "src/app/page.tsx",
-      "src/components/site/HomeHero.tsx",
-      "src/components/site/ProcessSteps.tsx",
-      "src/components/site/WorkCarousel.tsx",
-      "src/components/site/StackAccordion.tsx",
-    ].map(read);
-    for (const src of pakai) expect(src).not.toMatch(/PROFILE\.stats|76%/);
+  it("tanpa bento, tanpa diagram alur, tanpa statistik 76%", async () => {
+    render(await Home());
+    expect(
+      screen.getByRole("region", { name: "How I build" }),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Built to stay readable/);
+    expect(document.body.textContent).not.toMatch(/76%|Handler tests/);
+    expect(
+      screen.queryByRole("heading", { name: "How a payment moves" }),
+    ).toBeNull();
   });
 });

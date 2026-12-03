@@ -152,10 +152,9 @@ export async function getUsedProjectTags(): Promise<string[]> {
   return (await getProjectIndex()).usedTags;
 }
 
-/** Ringkasan seluruh proyek: jumlah, slug + judul, dan tag yang dipakai. */
+/** Ringkasan seluruh proyek: jumlah, tag yang dipakai, dan data kalimat pencari. */
 export interface ProjectIndex {
   total: number;
-  projects: { slug: string; title: string }[];
   usedTags: string[];
   /** Ringkasan kecil semua proyek untuk kalimat pencari di hero. */
   finder: FinderProject[];
@@ -187,7 +186,6 @@ export async function getProjectIndex(): Promise<ProjectIndex> {
   return {
     total:
       typeof total === "number" && Number.isFinite(total) ? total : data.length,
-    projects: data.map((p) => ({ slug: p.slug, title: p.title })),
     finder: data.map((p) => ({
       slug: p.slug,
       title: p.title,
