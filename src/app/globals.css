@@ -768,9 +768,11 @@
   }
 }
 
+/* Hanya transform + opacity (dikomposit), bukan `top`. Tinggi jalur = tinggi
+   Connector (h-10 = 2.5rem). */
 @keyframes flow-drop {
   0% {
-    top: 0;
+    transform: translateY(0);
     opacity: 0;
   }
   15% {
@@ -780,7 +782,7 @@
     opacity: 1;
   }
   100% {
-    top: 100%;
+    transform: translateY(2.5rem);
     opacity: 0;
   }
 }

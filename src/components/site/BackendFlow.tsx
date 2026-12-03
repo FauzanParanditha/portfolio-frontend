@@ -420,7 +420,7 @@ function FlowStacked() {
 function Connector() {
   return (
     <li aria-hidden="true" className="relative mx-auto h-10 w-px bg-white/20">
-      <span className="flow-drop bg-ember absolute left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 shadow-[0_0_0_5px_rgba(255,90,31,0.25)]" />
+      <span className="flow-drop bg-ember absolute top-0 left-1/2 -mt-1 -ml-1 size-2 rounded-full opacity-0 shadow-[0_0_0_5px_rgba(255,90,31,0.25)]" />
     </li>
   );
 }
