@@ -1,4 +1,4 @@
-import { coverVariant, monogram } from "@/components/site/ProjectCover";
+import { coverVariant, monogram, TONE_SPECS } from "@/lib/coverStyle";
 
 /**
  * Sampul cadangan Ember digambar ke Canvas2D — tekstur carousel WebGL untuk
@@ -13,66 +13,6 @@ export interface TextureItem {
   category?: string;
   tags: string[];
 }
-
-interface ToneSpec {
-  /** Warna dasar (juga dipakai sebagai warna kartu sebelum tekstur siap). */
-  base: string;
-  glows: [string, number, number, number][];
-  mark: string | [string, string];
-  sub: string;
-  line: string;
-  disc: string;
-  discText: string;
-}
-
-/** Mengikuti TONES di ProjectCover; nilai rgba disalin dari kelas Tailwind-nya. */
-export const TONE_SPECS: Record<string, ToneSpec> = {
-  ink: {
-    base: "#160c07",
-    glows: [
-      ["rgba(255,90,31,0.55)", 0.9, 1, 0.75],
-      ["rgba(122,40,8,0.7)", 0, 0, 0.6],
-    ],
-    mark: ["#ffc9a3", "#ff5a1f"],
-    sub: "rgba(247,242,234,0.7)",
-    line: "rgba(247,242,234,0.09)",
-    disc: "#ff5a1f",
-    discText: "#160c07",
-  },
-  ember: {
-    base: "#ff5a1f",
-    glows: [
-      ["#ffc9a3", 0.2, 0.1, 0.65],
-      ["#7a2808", 0.85, 1, 0.75],
-    ],
-    mark: "#160c07",
-    sub: "rgba(22,12,7,0.75)",
-    line: "rgba(22,12,7,0.09)",
-    disc: "#160c07",
-    discText: "#ff7d3a",
-  },
-  sand: {
-    base: "#efe6da",
-    glows: [["rgba(255,90,31,0.28)", 1, 1, 0.75]],
-    mark: "#a63a0a",
-    sub: "#6b5d54",
-    line: "rgba(22,12,7,0.09)",
-    disc: "#160c07",
-    discText: "#f7f2ea",
-  },
-  rust: {
-    base: "#3a1305",
-    glows: [
-      ["rgba(255,125,58,0.55)", 0.9, 0, 0.7],
-      ["#7a2808", 0.1, 0.2, 0.8],
-    ],
-    mark: "#ffc9a3",
-    sub: "rgba(247,242,234,0.75)",
-    line: "rgba(247,242,234,0.09)",
-    disc: "#f7f2ea",
-    discText: "#7a2808",
-  },
-};
 
 /** Warna dasar nada proyek (RGB 0…1) — warna kartu sebelum teksturnya siap. */
 export function toneRgb(item: TextureItem): [number, number, number] {

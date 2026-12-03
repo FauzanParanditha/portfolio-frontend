@@ -1,3 +1,10 @@
+import {
+  coverVariant,
+  hash,
+  monogram,
+  type Tone,
+  TONES,
+} from "@/lib/coverStyle";
 import { canOptimizeImage } from "@/lib/imageHosts";
 import { safeImageSrc } from "@/lib/safeUrl";
 import { cn } from "@/lib/utils";
@@ -95,79 +102,6 @@ export function ProjectCover({
     </div>
   );
 }
-
-type Layout = "corner" | "bleed" | "rings" | "stack";
-type ToneName = "ink" | "ember" | "sand" | "rust";
-
-interface Tone {
-  /** Warna latar + warna teks dasar. */
-  surface: string;
-  /** Gradien latar; `seed` menggeser letak cahaya per proyek. */
-  background: (seed: number) => string;
-  /** Warna monogram. */
-  mark: string;
-  /** Teks pendukung (kategori, teknologi). */
-  sub: string;
-  /** Titik aksen kecil. */
-  dot: string;
-  /** Warna garis halus (kisi, cincin) — dipakai di gradien CSS. */
-  line: string;
-  /** Lingkaran pusat tata letak "rings". */
-  disc: string;
-}
-
-const LAYOUTS: Layout[] = ["corner", "bleed", "rings", "stack"];
-const TONE_NAMES: ToneName[] = ["ink", "ember", "sand", "rust"];
-
-// Empat letak cahaya untuk nada tinta; dipilih dari slug.
-const INK_GLOWS = [
-  "radial-gradient(70% 70% at 90% 100%, rgba(255,90,31,.55), transparent 70%), radial-gradient(50% 60% at 0% 0%, rgba(122,40,8,.7), transparent 70%)",
-  "radial-gradient(70% 80% at 10% 100%, rgba(255,90,31,.5), transparent 70%), radial-gradient(60% 50% at 100% 0%, rgba(255,201,163,.18), transparent 70%)",
-  "radial-gradient(80% 60% at 50% 120%, rgba(255,125,58,.55), transparent 70%), radial-gradient(40% 60% at 100% 30%, rgba(122,40,8,.8), transparent 70%)",
-  "radial-gradient(60% 70% at 100% 0%, rgba(255,90,31,.45), transparent 70%), radial-gradient(70% 70% at 0% 100%, rgba(122,40,8,.75), transparent 70%)",
-];
-
-const TONES: Record<ToneName, Tone> = {
-  ink: {
-    surface: "bg-ink text-cream",
-    background: (seed) => INK_GLOWS[seed % INK_GLOWS.length],
-    mark: "from-peach via-ember-hot to-ember bg-gradient-to-br bg-clip-text text-transparent",
-    sub: "text-cream/70",
-    dot: "bg-ember",
-    line: "247,242,234",
-    disc: "bg-ember text-ink",
-  },
-  ember: {
-    surface: "bg-ember text-ink",
-    background: (seed) =>
-      `radial-gradient(75% 65% at ${seed % 2 ? "15% 10%" : "85% 15%"}, #ffc9a3, transparent 62%), radial-gradient(80% 80% at ${seed % 2 ? "90% 100%" : "10% 100%"}, #7a2808, transparent 70%), linear-gradient(160deg, #ff7d3a, #ff5a1f 50%, #c2400d)`,
-    mark: "text-ink",
-    sub: "text-ink/75",
-    dot: "bg-ink",
-    line: "22,12,7",
-    disc: "bg-ink text-ember-hot",
-  },
-  sand: {
-    surface: "bg-sand text-ink",
-    background: (seed) =>
-      `radial-gradient(60% 70% at ${seed % 2 ? "100% 100%" : "0% 100%"}, rgba(255,90,31,.28), transparent 70%), linear-gradient(180deg, #fffcf8, #efe6da)`,
-    mark: "text-clay",
-    sub: "text-stone",
-    dot: "bg-ember",
-    line: "22,12,7",
-    disc: "bg-ink text-cream",
-  },
-  rust: {
-    surface: "bg-rust text-cream",
-    background: (seed) =>
-      `radial-gradient(70% 70% at ${seed % 2 ? "100% 0%" : "0% 0%"}, rgba(255,125,58,.55), transparent 65%), linear-gradient(200deg, #7a2808, #3a1305 75%, #160c07)`,
-    mark: "text-peach",
-    sub: "text-cream/75",
-    dot: "bg-peach",
-    line: "247,242,234",
-    disc: "bg-cream text-rust",
-  },
-};
 
 interface PartProps {
   t: Tone;
@@ -396,65 +330,4 @@ function Stack({ t, mark, label, tags }: PartProps) {
       </div>
     </>
   );
-}
-
-/**
- * Tata letak + nada sampul untuk satu slug. Tata letak "stack" butuh minimal
- * dua teknologi; proyek dengan lebih sedikit jatuh ke "corner".
- */
-export function coverVariant(
-  slug: string,
-  tagCount: number,
-): { layout: Layout; tone: ToneName } {
-  const h = hash(slug);
-  let layout = LAYOUTS[h % LAYOUTS.length];
-  if (layout === "stack" && tagCount < 2) layout = "corner";
-  // Bit yang jauh dari bit tata letak: nada dan tata letak tidak berpasangan
-  // tetap.
-  const tone = TONE_NAMES[(h >>> 16) % TONE_NAMES.length];
-  return { layout, tone };
-}
-
-/** Hash string FNV-1a 32-bit: cukup untuk memilih varian, bukan keamanan. */
-function hash(value: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < value.length; i++) {
-    h ^= value.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h;
-}
-
-/**
- * Monogram dari NAMA produk — bagian judul sebelum " — " atau "(".
- *
- *   - Nama satu kata ditulis utuh bila pendek: "Payhub — Payment Aggregator"
- *     → "Payhub" (dua huruf "PP" akan kembar dengan "PPND Portal").
- *   - Nama beberapa kata: huruf awal sampai tiga kata, kecuali singkatan
- *     berhuruf kapital (2–4 huruf) yang ditulis utuh lalu mengakhiri
- *     monogram: "PPND Portal" → "PPND", "PANDI SSO (OpenID Connect)" → "PSSO",
- *     ".id Registry Meeting 2026" → "IRM".
- */
-export function monogram(title: string): string {
-  const name = title.split(/\s[—–-]\s|\(/)[0];
-  const words = name
-    .split(/[\s&—–-]+/)
-    .map((w) => w.replace(/^[^\p{L}\p{N}]+/u, ""))
-    .filter(Boolean);
-  if (words.length === 0) return "";
-  if (words.length === 1) {
-    const [w] = words;
-    const short = w.length <= 6 ? w : w.slice(0, 2);
-    return short[0].toUpperCase() + short.slice(1);
-  }
-  let out = "";
-  for (const w of words) {
-    if (/^[\p{Lu}\p{N}]{2,4}$/u.test(w)) {
-      out += w;
-      break;
-    }
-    out += w[0].toUpperCase();
-    if (out.length >= 3) break;
-  }
-  return out;
 }

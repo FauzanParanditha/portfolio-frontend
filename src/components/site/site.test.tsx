@@ -4,11 +4,8 @@ import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ExperienceSection } from "@/components/ExperienceSection";
-import {
-  coverVariant,
-  monogram,
-  ProjectCover,
-} from "@/components/site/ProjectCover";
+import { ProjectCover } from "@/components/site/ProjectCover";
+import { coverVariant, monogram } from "@/lib/coverStyle";
 import { SiteNav } from "@/components/site/SiteNav";
 import { StackAccordion } from "@/components/site/StackAccordion";
 import { StackMarquee } from "@/components/site/StackMarquee";
