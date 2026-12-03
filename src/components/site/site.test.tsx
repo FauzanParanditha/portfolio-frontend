@@ -168,6 +168,16 @@ describe("StackAccordion", () => {
     ).not.toBeNull();
   });
 
+  it("tombol irisan yang terbuka tetap bernama (nama hanya disembunyikan visual di lg)", () => {
+    render(<StackAccordion groups={groups} />);
+    const [first] = screen.getAllByRole("button");
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(first).toHaveAccessibleName("language");
+    const nama = within(first).getByText("language");
+    expect(nama).toHaveClass("lg:sr-only");
+    expect(nama).not.toHaveClass("lg:hidden");
+  });
+
   it("tanpa tag: bagian ini tidak dirender", () => {
     const { container } = render(<StackAccordion groups={[]} />);
     expect(container).toBeEmptyDOMElement();
@@ -182,6 +192,17 @@ describe("StackMarquee", () => {
     expect(lists[0]).not.toHaveAttribute("aria-hidden");
     expect(lists[1]).toHaveAttribute("aria-hidden", "true");
     expect(within(lists[0] as HTMLElement).getByText("Go")).toBeInTheDocument();
+  });
+
+  it("tombol jeda (keyboard) menahan pita dan berganti label", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StackMarquee names={["Go", "Redis"]} />);
+    const btn = screen.getByRole("button", { name: "Pause technology ticker" });
+    await user.click(btn);
+    expect(container.querySelector(".marquee")).toHaveAttribute("data-paused");
+    expect(
+      screen.getByRole("button", { name: "Play technology ticker" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   it("tanpa nama: tidak dirender", () => {

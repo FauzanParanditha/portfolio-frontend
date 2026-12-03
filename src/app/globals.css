@@ -705,7 +705,8 @@
       animation: marquee 48s linear infinite;
     }
     .marquee:hover .marquee-track,
-    .marquee:focus-within .marquee-track {
+    .marquee:focus-within .marquee-track,
+    .marquee[data-paused] .marquee-track {
       animation-play-state: paused;
     }
   }

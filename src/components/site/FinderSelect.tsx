@@ -284,7 +284,7 @@ export function FinderSelect({
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => commit(i)}
                     className={cn(
-                      "flex min-h-10 cursor-pointer items-center justify-between gap-6 rounded-xl px-3 py-2 transition-colors duration-150",
+                      "flex min-h-11 cursor-pointer items-center justify-between gap-6 rounded-xl px-3 py-2 transition-colors duration-150",
                       i === active
                         ? "bg-ember text-ink"
                         : selected

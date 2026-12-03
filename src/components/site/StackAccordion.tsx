@@ -88,7 +88,10 @@ export function StackAccordion({ groups }: { groups: SkillGroup[] }) {
                     <span
                       className={cn(
                         "order-first text-2xl font-semibold tracking-[-0.03em] capitalize lg:order-none lg:pl-6 lg:text-3xl lg:[writing-mode:vertical-rl]",
-                        open && "lg:hidden",
+                        // Saat terbuka nama besar ditulis di panel; di tombol
+                        // ia hanya disembunyikan SECARA VISUAL (sr-only), jadi
+                        // tombol tetap bernama untuk pembaca layar.
+                        open && "lg:sr-only",
                         open ? "text-cream" : "text-ink",
                       )}
                     >

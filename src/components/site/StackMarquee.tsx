@@ -1,3 +1,4 @@
+import { MarqueePause } from "@/components/site/MarqueePause";
 import { Fragment } from "react";
 
 /**
@@ -5,8 +6,9 @@ import { Fragment } from "react";
  * Komponen SERVER; geraknya CSS murni (lihat `.marquee-track` di globals.css).
  *
  * Daftar ditulis dua kali agar putarannya mulus; salinan kedua disembunyikan
- * dari pembaca layar. Berhenti saat disentuh kursor, dan berubah menjadi
- * daftar diam yang terbungkus bila pengguna meminta gerak dikurangi.
+ * dari pembaca layar. Berhenti saat disentuh kursor atau lewat tombol jeda
+ * (bisa dipakai keyboard), dan berubah menjadi daftar diam yang terbungkus
+ * bila pengguna meminta gerak dikurangi.
  *
  * Pita krem dimiringkan sedikit (−2°) dan dipasang di dasar hero, jadi latar
  * bara hero terlihat di atas dan di bawahnya. Pita dibuat lebih lebar dari
@@ -53,6 +55,7 @@ export function StackMarquee({ names }: { names: string[] }) {
         aria-hidden="true"
         className="from-cream pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l to-transparent md:w-40"
       />
+      <MarqueePause />
     </section>
   );
 }
