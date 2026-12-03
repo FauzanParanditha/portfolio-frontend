@@ -1,10 +1,10 @@
 /**
  * Tema area kerja (`/admin` dan `/auth/*`): terang, gelap, atau ikut sistem.
  *
- * Halaman publik (tur ruang server) SENGAJA tetap gelap — itu bagian dari
- * rancangannya, bukan tema. Karena itu tema dipasang sebagai atribut pada
- * <html> HANYA di jalur bertema; di jalur lain atributnya dicabut dan token
- * bawaan `:root` (gelap) yang berlaku.
+ * Halaman publik tidak bertema: punya satu tampilan sendiri ("Ember", krem &
+ * bara) di bawah kelas `.site`, dan /playground memakai token bawaan `:root`
+ * (gelap). Karena itu tema dipasang sebagai atribut pada <html> HANYA di
+ * jalur bertema; di jalur lain atributnya dicabut.
  *
  * Atribut yang sama juga menjadi penanda "area kerja" bagi CSS (varian `app:`
  * di globals.css), termasuk untuk dialog dan menu yang dirender di luar pohon
