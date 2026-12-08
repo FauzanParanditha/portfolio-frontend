@@ -55,6 +55,31 @@ describe("rute beranda", () => {
     ]);
   });
 
+  it("semua route mengirim header keamanan, termasuk HSTS dan CSP dasar", async () => {
+    const rules = await nextConfig.headers?.();
+    const all = rules?.find((r) => r.source === "/:path*");
+    const h = Object.fromEntries(
+      (all?.headers ?? []).map((x) => [x.key.toLowerCase(), x.value]),
+    );
+    expect(h["strict-transport-security"]).toMatch(/^max-age=\d+/);
+    // Tanpa preload: masuk daftar preload browser praktis tidak bisa ditarik.
+    expect(h["strict-transport-security"]).not.toMatch(/preload/);
+    const csp = h["content-security-policy"];
+    for (const d of [
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "form-action 'self'",
+    ]) {
+      expect(csp).toContain(d);
+    }
+    // Skrip tema inline di <head> dan runtime Next.js butuh skrip inline:
+    // script-src/default-src di sini akan memecah halaman tanpa nonce.
+    expect(csp).not.toMatch(/script-src|default-src/);
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+  });
+
   it("beranda lama `/classic` sudah dihapus dan tidak disebut sitemap", () => {
     expect(existsSync(join(process.cwd(), "src/app/classic"))).toBe(false);
     const sitemap = read("src/app/sitemap.ts");
