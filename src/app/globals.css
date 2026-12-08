@@ -655,6 +655,36 @@
   /* Cahaya bara di atas krem: oranye dan persik di tepi bawah, tanpa gumpal
      karat yang di atas krem tampak keruh. Warna ditulis langsung karena
      token palet sedang dibalik di dalam pita. */
+  /* Latar diam "How I build" (ProcessStage): bara di tengah, karat di pojok
+     kiri bawah. */
+  .process-glow {
+    background-image:
+      radial-gradient(
+        55% 60% at 62% 48%,
+        rgba(255, 90, 31, 0.2),
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 55% at 8% 100%,
+        rgba(122, 40, 8, 0.55),
+        transparent 70%
+      );
+  }
+  /* Di atas krem, karat tampak sebagai noda cokelat: pojoknya persik. */
+  :root[data-site-theme="light"] .site .process-glow {
+    background-image:
+      radial-gradient(
+        55% 60% at 62% 48%,
+        rgba(255, 90, 31, 0.16),
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 55% at 8% 100%,
+        rgba(255, 201, 163, 0.8),
+        transparent 70%
+      );
+  }
+
   :root[data-site-theme="light"] .site .ember-glow {
     background-color: #f7f2ea;
     background-image:

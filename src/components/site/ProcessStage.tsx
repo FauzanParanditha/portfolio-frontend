@@ -213,14 +213,11 @@ export function ProcessStage({
     >
       <div className="bg-ink sticky top-0 h-svh overflow-hidden">
         {/* Latar diam: satu cahaya bara statis. Tidak bergerak, tidak
-            berganti — tidak ada sambungan antarlangkah. */}
+            berganti — tidak ada sambungan antarlangkah. Warnanya per tema
+            (`.process-glow` di globals.css). */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(55% 60% at 62% 48%, rgba(255,90,31,0.2), transparent 70%), radial-gradient(45% 55% at 8% 100%, rgba(122,40,8,0.55), transparent 70%)",
-          }}
+          className="process-glow pointer-events-none absolute inset-0"
         />
 
         {/* Dek kartu bukti: satu-satunya yang bergerak menyamping. */}
