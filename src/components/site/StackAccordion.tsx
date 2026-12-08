@@ -55,7 +55,8 @@ export function StackAccordion({ groups }: { groups: SkillGroup[] }) {
                 className={cn(
                   "relative overflow-hidden rounded-[1.75rem] transition-[flex-grow,background-color] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:min-w-[4.75rem] lg:basis-0",
                   open
-                    ? "band-ink ember-glow grain lg:grow-[5]"
+                    ? // `site-fixed`: tetap kartu gelap di kedua tema situs.
+                      "band-ink site-fixed ember-glow grain lg:grow-[5]"
                     : "bg-paper border-ink/[0.06] hover:bg-sand border lg:grow",
                 )}
               >

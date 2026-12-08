@@ -65,7 +65,9 @@ export function ProjectCover({
       data-layout={layout}
       data-tone={tone}
       className={cn(
-        "grain @container absolute inset-0 overflow-hidden select-none [--ci:clamp(0.75rem,5.5cqw,2.5rem)]",
+        // `site-fixed`: sampul berlaku seperti gambar — palet aslinya tetap di
+        // tema gelap situs (latar nada memakai hex tetap, teksnya token).
+        "site-fixed grain @container absolute inset-0 overflow-hidden select-none [--ci:clamp(0.75rem,5.5cqw,2.5rem)]",
         t.surface,
         className,
       )}
