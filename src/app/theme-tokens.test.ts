@@ -286,7 +286,8 @@ describe("token situs publik (.site)", () => {
 
 describe("tema terang penuh: pita tinta menjadi krem", () => {
   const PITA = ':root[data-site-theme="light"] .site .band-ink';
-  const pita = paletDi(css.indexOf(PITA + " {"));
+  const PITA_BALIK = PITA + ':not(.site-fixed)';
+  const pita = paletDi(css.indexOf(PITA_BALIK + " {"));
   const tetap = paletDi(css.indexOf(PITA + " .site-fixed {"));
   const hex = (h: string): Rgb => {
     const v = h.length === 4 ? h.replace(/\w/g, (c) => c + c) : h;

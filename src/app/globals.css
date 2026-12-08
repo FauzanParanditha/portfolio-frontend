@@ -625,10 +625,12 @@
    `ember-hot`/`peach` = oranye yang terbaca di atas krem. `white` ikut
    dibalik, jadi lapisan tembus pandang `bg-white/10` dan `border-white/10`
    menjadi bayangan gelap tipis. `.site-fixed` (sampul, kartu formulir)
-   mendapat palet aslinya kembali.
+   mendapat palet aslinya kembali; kartu `.band-ink.site-fixed` di dalam
+   bagian krem (panel stack yang terbuka, diagram alur) tetap gelap sebagai
+   aksen.
    -------------------------------------------------------------------------- */
 @layer base {
-  :root[data-site-theme="light"] .site .band-ink {
+  :root[data-site-theme="light"] .site .band-ink:not(.site-fixed) {
     --ring: 18.5 88.6% 34.5%;
     --color-ink: #f7f2ea;
     --color-ink-2: #fffcf8;
@@ -652,11 +654,8 @@
 }
 
 @layer utilities {
-  /* Cahaya bara di atas krem: oranye dan persik di tepi bawah, tanpa gumpal
-     karat yang di atas krem tampak keruh. Warna ditulis langsung karena
-     token palet sedang dibalik di dalam pita. */
   /* Latar diam "How I build" (ProcessStage): bara di tengah, karat di pojok
-     kiri bawah. */
+     kiri bawah. Versi per tema ada di blok "Sambungan antarbagian". */
   .process-glow {
     background-image:
       radial-gradient(
@@ -670,37 +669,15 @@
         transparent 70%
       );
   }
-  /* Di atas krem, karat tampak sebagai noda cokelat: pojoknya persik. */
-  :root[data-site-theme="light"] .site .process-glow {
-    background-image:
-      radial-gradient(
-        55% 60% at 62% 48%,
-        rgba(255, 90, 31, 0.16),
-        transparent 70%
-      ),
-      radial-gradient(
-        45% 55% at 8% 100%,
-        rgba(255, 201, 163, 0.8),
-        transparent 70%
-      );
-  }
 
-  :root[data-site-theme="light"] .site .ember-glow {
+  /* Cahaya bara di atas krem: oranye dan persik, tanpa gumpal karat yang di
+     atas krem tampak keruh. Warna ditulis langsung karena token palet sedang
+     dibalik di dalam pita. Gradien versi biasa (dengan pudar tepi bawah) ada
+     di blok "Sambungan antarbagian". */
+  :root[data-site-theme="light"] .site .ember-glow:not(.site-fixed) {
     background-color: #f7f2ea;
-    background-image:
-      radial-gradient(
-        60% 55% at 70% 115%,
-        color-mix(in oklab, #ff5a1f 55%, transparent) 0%,
-        transparent 70%
-      ),
-      radial-gradient(
-        45% 45% at 15% 105%,
-        color-mix(in oklab, #ffc9a3 95%, transparent) 0%,
-        transparent 75%
-      ),
-      linear-gradient(180deg, #f7f2ea 35%, #efe6da 100%);
   }
-  :root[data-site-theme="light"] .site .ember-glow.ember-reda {
+  :root[data-site-theme="light"] .site .ember-glow.ember-reda:not(.site-fixed) {
     background-image:
       radial-gradient(
         55% 40% at 70% 80%,
@@ -713,6 +690,123 @@
         transparent 75%
       ),
       linear-gradient(180deg, #f7f2ea 35%, #efe6da 100%);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sambungan antarbagian (kedua tema situs). Cahaya bara di tepi bawah hero,
+   How I build, dan header /projects dulu terpotong lurus oleh bagian
+   berikutnya. Kini lapisan teratas latar memudarkan tepi bawahnya ke warna
+   bagian berikutnya (krem di tema terang, cokelat-tinta di tema gelap); di
+   tema gelap tepi atas How I build dan kontak juga dipudarkan dari warna
+   bagian sebelumnya. Lapisan pudar berukuran 100%, jadi tidak ikut bergeser
+   oleh `ember-drift` (posisi persentase pada lapisan seukuran kotak = diam).
+   -------------------------------------------------------------------------- */
+@layer utilities {
+  :root[data-site-theme="light"]
+    .site
+    .ember-glow:not(.site-fixed, .ember-reda) {
+    background-image:
+      linear-gradient(180deg, transparent 76%, #f7f2ea 100%),
+      radial-gradient(
+        60% 55% at 70% 115%,
+        color-mix(in oklab, #ff5a1f 55%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 45% at 15% 105%,
+        color-mix(in oklab, #ffc9a3 95%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(180deg, #f7f2ea 35%, #efe6da 100%);
+    background-size:
+      100% 100%,
+      140% 140%,
+      140% 140%,
+      140% 140%;
+  }
+
+  :root[data-site-theme="dark"]
+    .site
+    .ember-glow:not(.site-fixed, .ember-reda) {
+    background-image:
+      linear-gradient(180deg, transparent 76%, #1a0f0a 100%),
+      radial-gradient(
+        60% 55% at 70% 115%,
+        color-mix(in oklab, #ff5a1f 85%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 45% at 15% 105%,
+        color-mix(in oklab, #7a2808 90%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(180deg, #160c07 35%, #241209 100%);
+    background-size:
+      100% 100%,
+      140% 140%,
+      140% 140%,
+      140% 140%;
+  }
+
+  /* Kontak/CTA di tema gelap: tepi atas dari permukaan bagian sebelumnya.
+     Tepi bawahnya sudah dipudarkan `.ember-reda::before` ke tinta (footer). */
+  :root[data-site-theme="dark"] .site .ember-glow.ember-reda:not(.site-fixed) {
+    background-image:
+      linear-gradient(180deg, #1a0f0a 0%, transparent 18%),
+      radial-gradient(
+        55% 40% at 70% 80%,
+        color-mix(in oklab, #ff5a1f 80%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 35% at 15% 78%,
+        color-mix(in oklab, #7a2808 85%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(180deg, #160c07 35%, #241209 100%);
+    background-size:
+      100% 100%,
+      140% 140%,
+      140% 140%,
+      140% 140%;
+  }
+
+  /* How I build (panel menempel): tepi bawah ke bagian berikutnya. Di tema
+     terang pojok karat (tampak noda cokelat di atas krem) diganti persik. */
+  :root[data-site-theme="light"] .site .process-glow {
+    background-image:
+      linear-gradient(180deg, transparent 78%, #f7f2ea 100%),
+      radial-gradient(
+        55% 60% at 62% 48%,
+        rgba(255, 90, 31, 0.16),
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 55% at 8% 100%,
+        rgba(255, 201, 163, 0.8),
+        transparent 70%
+      );
+  }
+  :root[data-site-theme="dark"] .site .process-glow {
+    background-image:
+      linear-gradient(180deg, #1a0f0a 0%, transparent 14%),
+      linear-gradient(180deg, transparent 78%, #1a0f0a 100%),
+      radial-gradient(
+        55% 60% at 62% 48%,
+        rgba(255, 90, 31, 0.2),
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 55% at 8% 100%,
+        rgba(122, 40, 8, 0.55),
+        transparent 70%
+      );
+  }
+
+  /* Garis atas footer: kontak sudah memudar ke footer. */
+  :root[data-site-theme] .site footer.band-ink {
+    border-top-color: transparent;
   }
 }
 

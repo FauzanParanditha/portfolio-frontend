@@ -284,7 +284,8 @@ export default async function ProjectDetailPage({ params }: PageProps) {
           className="bg-cream text-ink pb-24 md:pb-40"
         >
           <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-14">
-            <div className="band-ink ember-glow grain relative overflow-hidden rounded-[1.75rem] p-6 shadow-[0_24px_48px_-32px_rgba(80,30,5,0.4)] md:p-10">
+            {/* `site-fixed`: kartu diagram tetap gelap di kedua tema. */}
+            <div className="band-ink site-fixed ember-glow grain relative overflow-hidden rounded-[1.75rem] p-6 shadow-[0_24px_48px_-32px_rgba(80,30,5,0.4)] md:p-10">
               <BackendFlow />
             </div>
           </div>
