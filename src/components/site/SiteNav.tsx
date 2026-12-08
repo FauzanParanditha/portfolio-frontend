@@ -1,6 +1,7 @@
 "use client";
 
 import { BrandMark } from "@/components/BrandMark";
+import { SiteThemeToggle } from "@/components/site/SiteThemeToggle";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +17,9 @@ import { useEffect, useState } from "react";
  *
  * Di ponsel, tautan pindah ke panel yang membuka di dalam pil yang sama
  * (disclosure, bukan modal: tanpa focus trap, Escape menutup).
+ *
+ * Pil tetap gelap di kedua tema situs (`.site-fixed`): ia mengambang di atas
+ * bagian terang maupun gelap, jadi tidak perlu ikut berganti.
  */
 const LINKS: { name: string; href: string; prefetch?: false }[] = [
   // Seragam dengan menu beranda lain: "Work" menuju bagian Selected work di
@@ -52,7 +56,7 @@ export function SiteNav() {
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-4 sm:px-4">
       <div
         className={cn(
-          "border-cream/10 bg-ink/90 text-cream pointer-events-auto w-full max-w-[920px] border shadow-[0_20px_50px_-24px_rgba(22,12,7,0.65)] backdrop-blur-xl transition-[border-radius] duration-300",
+          "site-fixed border-cream/10 bg-ink/90 text-cream pointer-events-auto w-full max-w-[920px] border shadow-[0_20px_50px_-24px_rgba(22,12,7,0.65)] backdrop-blur-xl transition-[border-radius] duration-300",
           open ? "rounded-[1.75rem]" : "rounded-full",
         )}
       >
@@ -91,6 +95,7 @@ export function SiteNav() {
           </nav>
 
           <div className="flex items-center gap-1">
+            <SiteThemeToggle />
             <Link
               href="/#contact"
               className={cn(

@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyTheme,
+  applyThemeForPath,
   isThemedPath,
   parseThemePreference,
   readSystemPrefersLight,
   readThemePreference,
   resetThemeForTest,
   resolveTheme,
+  SITE_THEME_ATTRIBUTE,
   subscribeThemePreference,
   THEME_ATTRIBUTE,
+  themeAreaFor,
   THEME_SCRIPT,
   THEME_STORAGE_KEY,
   writeThemePreference,
@@ -29,6 +32,7 @@ function setSystem(light: boolean) {
 beforeEach(() => {
   window.localStorage.clear();
   root.removeAttribute(THEME_ATTRIBUTE);
+  root.removeAttribute(SITE_THEME_ATTRIBUTE);
   resetThemeForTest();
   setSystem(false);
 });
@@ -52,6 +56,24 @@ describe("isThemedPath", () => {
     ["/authors", false],
   ])("%s → %s", (path, expected) => {
     expect(isThemedPath(path)).toBe(expected);
+  });
+});
+
+describe("themeAreaFor", () => {
+  it.each([
+    ["/admin", "app"],
+    ["/auth/login", "app"],
+    ["/", "site"],
+    ["/projects", "site"],
+    ["/projects/admin", "site"],
+    ["/halaman-tidak-ada", "site"],
+    ["/administrator", "site"],
+    ["/playground", null],
+    ["/playground/x", null],
+    // Awalan yang mirip bukan /playground.
+    ["/playgrounds", "site"],
+  ])("%s → %s", (path, expected) => {
+    expect(themeAreaFor(path)).toBe(expected);
   });
 });
 
@@ -86,6 +108,9 @@ describe("THEME_SCRIPT (skrip pra-paint)", () => {
     // Awalan yang mirip bukan area kerja.
     "/administrator",
     "/authors",
+    "/playground",
+    "/playground/x",
+    "/playgrounds",
   ];
   const stored = [null, "light", "dark", "system", "rusak"];
   const systems = [true, false];
@@ -104,10 +129,14 @@ describe("THEME_SCRIPT (skrip pra-paint)", () => {
 
       run();
 
-      const expected = isThemedPath(path)
-        ? resolveTheme(parseThemePreference(value), light)
-        : null;
-      expect(root.getAttribute(THEME_ATTRIBUTE)).toBe(expected);
+      const area = themeAreaFor(path);
+      const theme = resolveTheme(parseThemePreference(value), light);
+      expect(root.getAttribute(THEME_ATTRIBUTE)).toBe(
+        area === "app" ? theme : null,
+      );
+      expect(root.getAttribute(SITE_THEME_ATTRIBUTE)).toBe(
+        area === "site" ? theme : null,
+      );
     },
   );
 
@@ -230,5 +259,30 @@ describe("applyTheme", () => {
     expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("light");
     applyTheme(null);
     expect(root.hasAttribute(THEME_ATTRIBUTE)).toBe(false);
+  });
+
+  it("satu wilayah saja: memasang situs mencabut area kerja, dan sebaliknya", () => {
+    applyTheme("dark", "app");
+    applyTheme("light", "site");
+    expect(root.hasAttribute(THEME_ATTRIBUTE)).toBe(false);
+    expect(root.getAttribute(SITE_THEME_ATTRIBUTE)).toBe("light");
+
+    applyTheme("dark", "app");
+    expect(root.hasAttribute(SITE_THEME_ATTRIBUTE)).toBe(false);
+    expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("dark");
+
+    // /playground tidak bertema: keduanya dicabut.
+    applyTheme("dark", null);
+    expect(root.hasAttribute(THEME_ATTRIBUTE)).toBe(false);
+    expect(root.hasAttribute(SITE_THEME_ATTRIBUTE)).toBe(false);
+  });
+
+  it("applyThemeForPath: pilihan yang sama berlaku di situs dan area kerja", () => {
+    writeThemePreference("light");
+    applyThemeForPath("/projects");
+    expect(root.getAttribute(SITE_THEME_ATTRIBUTE)).toBe("light");
+    applyThemeForPath("/admin");
+    expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("light");
+    expect(root.hasAttribute(SITE_THEME_ATTRIBUTE)).toBe(false);
   });
 });

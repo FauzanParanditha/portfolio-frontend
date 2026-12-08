@@ -22,6 +22,26 @@ function block(selector: string): Tokens {
 }
 
 const bawaan = block(":root");
+
+// Selektor blok token situs (lihat globals.css). Blok terang juga dipasang
+// pada "pulau" berwarna tetap di tema gelap.
+const PULAU = ':root[data-site-theme="dark"] .site :is(.band-ink, .site-fixed)';
+const SITUS_TERANG = `.site,\n  ${PULAU}`;
+const SITUS_GELAP = ':root[data-site-theme="dark"] .site';
+/** Blok gelap situs: kemunculan selektornya yang diikuti langsung " {". */
+const situsGelap = block(SITUS_GELAP);
+
+/** Warna palet (`--color-*`, boleh berangka) di blok yang diawali `awal`. */
+function paletDi(awal: number): Record<string, string> {
+  const isi = css.slice(awal, css.indexOf("}", awal));
+  return Object.fromEntries(
+    [...isi.matchAll(/(--color-[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [
+      m[1],
+      m[2].trim().toLowerCase(),
+    ]),
+  );
+}
+const paletGelap = paletDi(css.indexOf(SITUS_GELAP + " {"));
 const tema: Record<string, Tokens> = {
   // Halaman publik: token bawaan saja.
   publik: bawaan,
@@ -30,7 +50,13 @@ const tema: Record<string, Tokens> = {
   terang: { ...bawaan, ...block(':root[data-theme="light"]') },
   // Halaman publik yang dibungkus `.site` (palet krem & bara): token yang
   // tidak ditimpa jatuh ke bawaan.
-  situs: { ...bawaan, ...block(".site") },
+  situs: { ...bawaan, ...block(SITUS_TERANG) },
+  // Tema gelap situs: menimpa token terang situs.
+  "situs gelap": {
+    ...bawaan,
+    ...block(SITUS_TERANG),
+    ...situsGelap,
+  },
 };
 
 // --- warna -----------------------------------------------------------------
@@ -197,21 +223,64 @@ describe("token tema", () => {
 });
 
 describe("token situs publik (.site)", () => {
+  const warnaBawaan = Object.keys(bawaan)
+    .filter((k) => k !== "--radius")
+    .sort();
+
   it("menimpa setiap token warna bawaan — tidak ada yang bocor dari tema gelap", () => {
-    const warnaBawaan = Object.keys(bawaan)
-      .filter((k) => k !== "--radius")
-      .sort();
-    expect(Object.keys(block(".site")).sort()).toEqual(warnaBawaan);
+    expect(Object.keys(block(SITUS_TERANG)).sort()).toEqual(warnaBawaan);
   });
 
-  it("menyatakan color-scheme terang, dan `:root` (area kerja, /playground) tetap gelap", () => {
+  it("tema gelap situs juga menimpa setiap token warna bawaan", () => {
+    const hsl = Object.keys(situsGelap).filter(
+      (k) => !k.startsWith("--color-"),
+    );
+    expect(hsl.sort()).toEqual(warnaBawaan);
+  });
+
+  it("menyatakan color-scheme terang, gelap di tema gelap, dan `:root` (area kerja, /playground) tetap gelap", () => {
     const situs = css.slice(css.indexOf(".site {"));
     expect(situs.slice(0, situs.indexOf("}"))).toMatch(
       /color-scheme:\s*light;/,
     );
+    const gelap = css.slice(css.indexOf(SITUS_GELAP + " {"));
+    expect(gelap.slice(0, gelap.indexOf("}"))).toMatch(/color-scheme:\s*dark;/);
     const akar = css.slice(css.indexOf(":root {"));
     expect(akar.slice(0, akar.indexOf("}"))).toMatch(/color-scheme:\s*dark;/);
     expect(bawaan["--background"]).toBe("0 0% 0%");
+  });
+
+  // Palet Ember: `@theme` yang memuat --color-ember.
+  const palet = paletDi(
+    css.lastIndexOf("@theme {", css.indexOf("--color-ember:")),
+  );
+
+  it("pulau berwarna tetap mengembalikan TEPAT palet asli untuk setiap warna yang ditimpa tema gelap", () => {
+    const pulau = paletDi(css.lastIndexOf(PULAU + " {"));
+    const ditimpa = Object.keys(paletGelap).sort();
+    expect(ditimpa).toContain("--color-ink-2");
+    expect(Object.keys(pulau).sort()).toEqual(ditimpa);
+    for (const k of ditimpa) expect(pulau[k], k).toBe(palet[k]);
+  });
+
+  // Peran palet di tema gelap: teks di atas permukaannya tetap terbaca.
+  const hex = (h: string): Rgb =>
+    [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Rgb;
+  it.each([
+    ["--color-ink", "--color-cream"],
+    ["--color-ink", "--color-paper"],
+    ["--color-ink", "--color-sand"],
+    ["--color-stone", "--color-cream"],
+    ["--color-stone", "--color-paper"],
+    ["--color-stone", "--color-sand"],
+    ["--color-clay", "--color-cream"],
+    ["--color-clay", "--color-paper"],
+    // Tombol `bg-ink text-cream` di bagian krem.
+    ["--color-cream", "--color-ink"],
+  ])("tema gelap: %s di atas %s ≥ 4.5:1", (teks, latar) => {
+    expect(
+      kontras(hex(paletGelap[teks]), hex(paletGelap[latar])),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 });
 

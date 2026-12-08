@@ -1,20 +1,23 @@
 /**
- * Tema area kerja (`/admin` dan `/auth/*`): terang, gelap, atau ikut sistem.
+ * Tema: terang, gelap, atau ikut sistem — SATU pilihan untuk seluruh situs.
  *
- * Halaman publik tidak bertema: punya satu tampilan sendiri ("Ember", krem &
- * bara) di bawah kelas `.site`, dan /playground memakai token bawaan `:root`
- * (gelap). Karena itu tema dipasang sebagai atribut pada <html> HANYA di
- * jalur bertema; di jalur lain atributnya dicabut.
+ * Ada dua wilayah bertema, dengan atribut sendiri-sendiri pada <html>:
+ * - area kerja (`/admin`, `/auth/*`): `data-theme`. Atribut ini juga penanda
+ *   "area kerja" bagi CSS (varian `app:`/`light:` di globals.css), termasuk
+ *   untuk dialog dan menu yang dirender di luar pohon halaman.
+ * - situs publik (semua jalur lain, kecuali /playground): `data-site-theme`.
+ *   Atribut terpisah supaya varian `app:` tidak ikut menyala di sana. Palet
+ *   Ember (`.site`) membaca atribut ini; tanpa atribut tampilannya terang.
  *
- * Atribut yang sama juga menjadi penanda "area kerja" bagi CSS (varian `app:`
- * di globals.css), termasuk untuk dialog dan menu yang dirender di luar pohon
- * halaman — kelas pada pembungkus halaman tidak akan sampai ke sana.
+ * /playground tidak bertema (token bawaan `:root`, gelap): kedua atribut
+ * dicabut di sana.
  */
 export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "app-theme";
 export const THEME_ATTRIBUTE = "data-theme";
+export const SITE_THEME_ATTRIBUTE = "data-site-theme";
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
 
 /** Awalan jalur yang bertema. Harus sejalan dengan regex di `THEME_SCRIPT`. */
@@ -24,6 +27,20 @@ export function isThemedPath(pathname: string): boolean {
   return THEMED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
   );
+}
+
+/** Jalur yang tidak bertema sama sekali. Sejalan dengan regex di `THEME_SCRIPT`. */
+const UNTHEMED_PREFIXES = ["/playground"] as const;
+
+export type ThemeArea = "app" | "site";
+
+/** Wilayah tema sebuah jalur: area kerja, situs publik, atau tidak bertema. */
+export function themeAreaFor(pathname: string): ThemeArea | null {
+  if (isThemedPath(pathname)) return "app";
+  const unthemed = UNTHEMED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
+  );
+  return unthemed ? null : "site";
 }
 
 /** Nilai apa pun di luar tiga pilihan dianggap "ikut sistem". */
@@ -41,32 +58,54 @@ export function resolveTheme(
 
 /**
  * Skrip pra-paint di <head> root layout: memasang atribut tema sebelum halaman
- * digambar, supaya pengguna tema terang tidak melihat halaman gelap sekejap.
- * Logikanya harus sama dengan `isThemedPath`, `parseThemePreference`, dan
+ * digambar, supaya tidak ada satu bingkai bertema salah saat memuat.
+ * Logikanya harus sama dengan `themeAreaFor`, `parseThemePreference`, dan
  * `resolveTheme` (dijaga `theme.test.ts`, yang menjalankan skrip ini).
  * Storage yang diblokir (mode privat) tidak boleh menghentikan halaman;
  * peramban tanpa matchMedia dianggap gelap, sama seperti `readSystemPrefersLight`.
  */
 export const THEME_SCRIPT = `
 try {
-  if (/^\\/(admin|auth)(\\/|$)/.test(location.pathname)) {
+  var p = location.pathname;
+  var app = /^\\/(admin|auth)(\\/|$)/.test(p);
+  if (app || !/^\\/playground(\\/|$)/.test(p)) {
     var t = null;
     try { t = localStorage.getItem('${THEME_STORAGE_KEY}'); } catch (e) {}
     if (t !== 'light' && t !== 'dark') {
       t = window.matchMedia && window.matchMedia('${LIGHT_QUERY}').matches ? 'light' : 'dark';
     }
-    document.documentElement.setAttribute('${THEME_ATTRIBUTE}', t);
+    document.documentElement.setAttribute(app ? '${THEME_ATTRIBUTE}' : '${SITE_THEME_ATTRIBUTE}', t);
   }
 } catch (e) {
   /* apa pun yang gagal: biarkan tampilan bawaan, ThemeController menyusul */
 }
 `.trim();
 
-/** Pasang (atau cabut, bila `null`) atribut tema pada <html>. */
-export function applyTheme(theme: ResolvedTheme | null): void {
+/**
+ * Pasang tema pada atribut wilayahnya dan cabut atribut wilayah lain; `null`
+ * (atau wilayah `null`) mencabut keduanya.
+ */
+export function applyTheme(
+  theme: ResolvedTheme | null,
+  area: ThemeArea | null = "app",
+): void {
   const root = document.documentElement;
-  if (theme) root.setAttribute(THEME_ATTRIBUTE, theme);
-  else root.removeAttribute(THEME_ATTRIBUTE);
+  const keep = theme && area ? area : null;
+  for (const [name, attr] of [
+    ["app", THEME_ATTRIBUTE],
+    ["site", SITE_THEME_ATTRIBUTE],
+  ] as const) {
+    if (keep === name) root.setAttribute(attr, theme!);
+    else root.removeAttribute(attr);
+  }
+}
+
+/** Pasang tema yang berlaku sekarang untuk `pathname` (pilihan + perangkat). */
+export function applyThemeForPath(pathname: string): void {
+  applyTheme(
+    resolveTheme(readThemePreference(), readSystemPrefersLight()),
+    themeAreaFor(pathname),
+  );
 }
 
 // ---------------------------------------------------------------------------

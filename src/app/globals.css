@@ -6,7 +6,8 @@
 
 /* Area kerja (/admin, /auth/*): <html data-theme="light|dark"> dipasang oleh
    src/lib/theme.ts. `app:` = di dalam area kerja (tema apa pun), `light:` =
-   tema terang. Halaman publik tidak pernah membawa atribut ini. */
+   tema terang. Halaman publik tidak pernah membawa atribut ini; temanya
+   memakai atribut sendiri, `data-site-theme` (lihat blok `.site`). */
 @custom-variant app (&:is([data-theme] *));
 @custom-variant light (&:is([data-theme="light"] *));
 
@@ -438,7 +439,8 @@
 /* ==========================================================================
    Situs publik (/, /projects, /projects/[slug], 404) — arah "ember".
 
-   Tinta cokelat-hitam, krem hangat, dan satu aksen oranye bara. Semua halaman
+   Tinta cokelat-hitam, krem hangat, dan satu aksen oranye bara; punya versi
+   gelap sendiri (blok `:root[data-site-theme="dark"] .site`). Semua halaman
    publik dibungkus `.site` (lihat src/components/site/SiteShell.tsx), yang
    menimpa token tema HANYA untuk isinya: komponen bersama (Button, Input,
    galat) ikut berwarna situs tanpa disentuh, sedangkan `:root` — bawaan area
@@ -472,7 +474,16 @@
 @layer base {
   .site {
     color-scheme: light;
+    font-family: var(--font-display);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
 
+  /* Token terang situs. Dipasang juga pada "pulau" yang warnanya tidak ikut
+     tema gelap: pita tinta (`.band-ink`, sudah gelap) dan `.site-fixed`
+     (mis. sampul proyek, yang berlaku seperti gambar). */
+  .site,
+  :root[data-site-theme="dark"] .site :is(.band-ink, .site-fixed) {
     --background: 36.9 44.8% 94.3%;
     --foreground: 21.2 43.6% 7.6%;
 
@@ -513,19 +524,105 @@
     --sidebar-accent-foreground: 21.2 43.6% 7.6%;
     --sidebar-border: 32.1 32.6% 83.1%;
     --sidebar-ring: 18.5 88.6% 34.5%;
+  }
 
-    font-family: var(--font-display);
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+  /* ------------------------------------------------------------------------
+     Tema gelap situs (<html data-site-theme="dark">, lihat src/lib/theme.ts).
+
+     Permukaan krem menjadi cokelat-tinta, teks tinta menjadi krem. Nama token
+     palet di sini berarti PERANNYA, bukan warnanya: `cream` = permukaan,
+     `ink` = teks/elemen paling kontras, `stone` = teks sekunder, `clay` =
+     teks oranye. Dengan begitu komponen tidak perlu varian `dark:` sama
+     sekali — tombol `bg-ink text-cream` di bagian krem otomatis menjadi
+     tombol krem bertulisan gelap. Bara (`ember`, `ember-hot`, `peach`,
+     `rust`) tidak berubah. Pita tinta dan `.site-fixed` dikembalikan ke
+     palet asli di blok berikutnya.
+
+     Pasangan teks/latar blok ini dijaga theme-tokens.test.ts (≥ 4,5:1).
+     ------------------------------------------------------------------------ */
+  :root[data-site-theme="dark"] .site {
+    color-scheme: dark;
+
+    --color-cream: #1a0f0a;
+    --color-sand: #2a1b12;
+    --color-paper: #221510;
+    --color-ink: #f4ece1;
+    --color-ink-2: #e6d8c6;
+    --color-stone: #b3a294;
+    --color-clay: #ff8b52;
+
+    --background: 18.8 44.4% 7.1%;
+    --foreground: 34.7 46.3% 92%;
+
+    --card: 16.7 36% 9.8%;
+    --card-foreground: 34.7 46.3% 92%;
+
+    --popover: 16.7 36% 9.8%;
+    --popover-foreground: 34.7 46.3% 92%;
+
+    --primary: 34.7 46.3% 92%;
+    --primary-foreground: 18.8 44.4% 7.1%;
+
+    --secondary: 22.5 40% 11.8%;
+    --secondary-foreground: 34.7 46.3% 92%;
+
+    --muted: 22.5 40% 11.8%;
+    --muted-foreground: 27.1 16.9% 64.1%;
+
+    --accent: 22.5 40% 11.8%;
+    --accent-foreground: 34.7 46.3% 92%;
+
+    --destructive: 4.7 85.4% 65.1%;
+    --destructive-foreground: 18.8 44.4% 7.1%;
+
+    --border: 23.6 31.1% 17.6%;
+    --input: 26.3 12.9% 48.6%;
+    --ring: 15.8 100% 56.1%;
+
+    --toast-info: 199 89% 62%;
+    --toast-success: 142 69% 58%;
+    --toast-warning: 38 92% 60%;
+
+    --sidebar-background: 16.7 36% 9.8%;
+    --sidebar-foreground: 34.7 46.3% 92%;
+    --sidebar-primary: 34.7 46.3% 92%;
+    --sidebar-primary-foreground: 18.8 44.4% 7.1%;
+    --sidebar-accent: 22.5 40% 11.8%;
+    --sidebar-accent-foreground: 34.7 46.3% 92%;
+    --sidebar-border: 23.6 31.1% 17.6%;
+    --sidebar-ring: 15.8 100% 56.1%;
+  }
+
+  /* Pulau berwarna tetap di tema gelap: palet asli (sama dengan `@theme` di
+     atas — dijaga theme-tokens.test.ts). */
+  :root[data-site-theme="dark"] .site :is(.band-ink, .site-fixed) {
+    --color-cream: #f7f2ea;
+    --color-sand: #efe6da;
+    --color-paper: #fffcf8;
+    --color-ink: #160c07;
+    --color-ink-2: #241209;
+    --color-stone: #6b5d54;
+    --color-clay: #a63a0a;
   }
 
   /* Pita gelap di dalam situs (hero, kontak, footer): cincin fokus oranye
-     bara, karena `clay` terlalu redup di atas tinta. */
-  .site .band-ink {
+     bara, karena `clay` terlalu redup di atas tinta. Selektor kedua menang
+     atas blok pulau di atas (spesifisitas sama, ditulis sesudahnya). */
+  .site .band-ink,
+  :root[data-site-theme] .site .band-ink {
     --ring: 15.8 100% 56.1%;
     background-color: var(--color-ink);
     color: var(--color-cream);
   }
+}
+
+/* Ganti tema (src/lib/themeTransition.ts): tampilan baru dibuka sebagai
+   lingkaran lewat animasi clip-path dari skrip, jadi silang-pudar bawaan
+   View Transitions dimatikan — hanya selama kelas ini terpasang. */
+:root.theme-switching::view-transition-old(root),
+:root.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 @layer utilities {
