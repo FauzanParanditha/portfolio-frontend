@@ -95,7 +95,8 @@ export const ContactSection = () => {
 
         {/* Form di atas kartu kertas: token `.site` (terang) berlaku lagi di
             sini, jadi kolom isian dan tombolnya memakai warna situs. */}
-        <div className="bg-paper text-ink rounded-[2rem] p-6 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.6)] sm:p-10 lg:col-span-6">
+        {/* `site-fixed`: kartu formulir tetap terang di semua tema. */}
+        <div className="site-fixed bg-paper text-ink rounded-[2rem] p-6 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.6)] sm:p-10 lg:col-span-6">
           <ContactForm />
         </div>
       </div>

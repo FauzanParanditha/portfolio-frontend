@@ -284,6 +284,43 @@ describe("token situs publik (.site)", () => {
   });
 });
 
+describe("tema terang penuh: pita tinta menjadi krem", () => {
+  const PITA = ':root[data-site-theme="light"] .site .band-ink';
+  const pita = paletDi(css.indexOf(PITA + " {"));
+  const tetap = paletDi(css.indexOf(PITA + " .site-fixed {"));
+  const hex = (h: string): Rgb => {
+    const v = h.length === 4 ? h.replace(/\w/g, (c) => c + c) : h;
+    return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16) / 255) as Rgb;
+  };
+
+  it.each([
+    ["--color-cream", "--color-ink"],
+    ["--color-cream", "--color-ink-2"],
+    ["--color-dust", "--color-ink"],
+    ["--color-ember-hot", "--color-ink"],
+    ["--color-peach", "--color-ink"],
+    // Tombol `bg-cream text-ink` (gelap bertulisan krem) dan hover persik.
+    ["--color-ink", "--color-cream"],
+    ["--color-ink", "--color-peach"],
+  ])("%s di atas %s ≥ 4.5:1", (teks, latar) => {
+    expect(kontras(hex(pita[teks]), hex(pita[latar]))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  it("`.site-fixed` di dalam pita mengembalikan setiap warna yang dibalik ke palet asli", () => {
+    const palet = paletDi(
+      css.lastIndexOf("@theme {", css.indexOf("--color-ember:")),
+    );
+    expect(Object.keys(tetap).sort()).toEqual(Object.keys(pita).sort());
+    for (const k of Object.keys(pita)) {
+      // `white` bukan palet Ember: bawaan Tailwind.
+      const asli = k === "--color-white" ? "#fff" : palet[k];
+      expect(tetap[k], k).toBe(asli);
+    }
+  });
+});
+
 describe("toast: model kontras di atas sesuai kodenya", () => {
   const toast = readFileSync(join(akar, "src/components/ui/toast.tsx"), "utf8");
 

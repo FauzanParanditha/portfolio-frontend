@@ -616,6 +616,76 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Tema terang PENUH: pita tinta (`.band-ink` — hero, How I build, kontak,
+   footer) ikut menjadi krem dengan cahaya bara.
+
+   Kebalikan dari tema gelap: di dalam pita, token palet dibalik menurut
+   perannya — `ink` = permukaan, `cream` = teks, `dust` = teks sekunder,
+   `ember-hot`/`peach` = oranye yang terbaca di atas krem. `white` ikut
+   dibalik, jadi lapisan tembus pandang `bg-white/10` dan `border-white/10`
+   menjadi bayangan gelap tipis. `.site-fixed` (sampul, kartu formulir)
+   mendapat palet aslinya kembali.
+   -------------------------------------------------------------------------- */
+@layer base {
+  :root[data-site-theme="light"] .site .band-ink {
+    --ring: 18.5 88.6% 34.5%;
+    --color-ink: #f7f2ea;
+    --color-ink-2: #fffcf8;
+    --color-cream: #160c07;
+    --color-dust: #6b5d54;
+    --color-ember-hot: #c2410c;
+    --color-peach: #7a2808;
+    --color-white: #160c07;
+  }
+
+  :root[data-site-theme="light"] .site .band-ink .site-fixed {
+    --ring: 15.8 100% 56.1%;
+    --color-ink: #160c07;
+    --color-ink-2: #241209;
+    --color-cream: #f7f2ea;
+    --color-dust: #a8968a;
+    --color-ember-hot: #ff7d3a;
+    --color-peach: #ffc9a3;
+    --color-white: #fff;
+  }
+}
+
+@layer utilities {
+  /* Cahaya bara di atas krem: oranye dan persik di tepi bawah, tanpa gumpal
+     karat yang di atas krem tampak keruh. Warna ditulis langsung karena
+     token palet sedang dibalik di dalam pita. */
+  :root[data-site-theme="light"] .site .ember-glow {
+    background-color: #f7f2ea;
+    background-image:
+      radial-gradient(
+        60% 55% at 70% 115%,
+        color-mix(in oklab, #ff5a1f 55%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 45% at 15% 105%,
+        color-mix(in oklab, #ffc9a3 95%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(180deg, #f7f2ea 35%, #efe6da 100%);
+  }
+  :root[data-site-theme="light"] .site .ember-glow.ember-reda {
+    background-image:
+      radial-gradient(
+        55% 40% at 70% 80%,
+        color-mix(in oklab, #ff5a1f 50%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 35% at 15% 78%,
+        color-mix(in oklab, #ffc9a3 95%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(180deg, #f7f2ea 35%, #efe6da 100%);
+  }
+}
+
 /* Ganti tema (src/lib/themeTransition.ts): tampilan baru dibuka sebagai
    lingkaran lewat animasi clip-path dari skrip, jadi silang-pudar bawaan
    View Transitions dimatikan — hanya selama kelas ini terpasang. */
