@@ -3,9 +3,11 @@ import {
   ContactForm,
   contactFieldLabel,
 } from "@/components/contact/ContactForm";
+import { AssistantCard } from "@/components/contact/AssistantCard";
 import { GithubIcon, LinkedinIcon } from "@/components/icons/BrandIcons";
 import { CONTACT_CHANNELS, PROFILE } from "@/content/profile";
-import { ArrowUpRight } from "lucide-react";
+import type { AssistantStatus } from "@/lib/server/assistant";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 
 // Diekspor ulang: batas panjang & label field kini tinggal bersama form-nya
 // (ContactForm), tetapi pemakai lama mengimpornya dari berkas ini.
@@ -14,14 +16,21 @@ export { CONTACT_MAX_LENGTH, contactFieldLabel };
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember";
 
+interface ContactSectionProps {
+  /** Status asisten AI, dibaca di server (beranda). `null` = tidak terbaca. */
+  assistant?: AssistantStatus | null;
+}
+
 /**
- * Ajakan penutup beranda: judul besar, kanal langsung, dan form kontak.
- * Komponen SERVER; hanya form-nya yang klien.
+ * Ajakan penutup beranda: judul besar, kanal langsung, kartu "Ask my
+ * assistant" (mengantar ke paranditha.ai.id), dan form kontak sebagai
+ * cadangan yang dibuka lewat `<details>`. Komponen SERVER; hanya kartu
+ * asisten dan form-nya yang klien.
  *
  * Kanal kontak (surel, WhatsApp bila nomornya diisi, lokasi) disusun di
  * src/content/profile.ts — sumber yang sama dengan footer.
  */
-export const ContactSection = () => {
+export const ContactSection = ({ assistant = null }: ContactSectionProps) => {
   return (
     <section
       id="contact"
@@ -93,11 +102,29 @@ export const ContactSection = () => {
           </div>
         </div>
 
-        {/* Form di atas kartu kertas: token `.site` (terang) berlaku lagi di
-            sini, jadi kolom isian dan tombolnya memakai warna situs. */}
-        {/* `site-fixed`: kartu formulir tetap terang di semua tema. */}
-        <div className="site-fixed bg-paper text-ink rounded-[2rem] p-6 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.6)] sm:p-10 lg:col-span-6">
-          <ContactForm />
+        <div className="flex flex-col gap-4 lg:col-span-6">
+          <AssistantCard
+            name={assistant?.name}
+            online={assistant ? assistant.online : null}
+          />
+
+          {/* Form kontak sebagai cadangan: tertutup sampai pengunjung
+              memilihnya. Kartu kertasnya `site-fixed`, jadi kolom isian dan
+              tombolnya tetap terang di semua tema. */}
+          <details className="group">
+            <summary
+              className={`text-cream hover:text-ember-hot flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm px-1 text-base font-medium [&::-webkit-details-marker]:hidden ${focusRing}`}
+            >
+              Prefer to send me a message instead?
+              <ChevronDown
+                aria-hidden="true"
+                className="size-5 shrink-0 transition-transform duration-300 group-open:rotate-180"
+              />
+            </summary>
+            <div className="site-fixed bg-paper text-ink mt-4 rounded-[2rem] p-6 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.6)] sm:p-10">
+              <ContactForm />
+            </div>
+          </details>
         </div>
       </div>
     </section>

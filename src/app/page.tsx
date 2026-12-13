@@ -6,6 +6,7 @@ import { StackAccordion } from "@/components/site/StackAccordion";
 import { StackMarquee } from "@/components/site/StackMarquee";
 import { WorkCarousel } from "@/components/site/WorkCarousel";
 import { ProcessSteps } from "@/components/site/ProcessSteps";
+import { getAssistantStatus } from "@/lib/server/assistant";
 import {
   getExperiences,
   getFeaturedProjects,
@@ -22,7 +23,7 @@ import type { Metadata } from "next";
  * carousel proyek pilihan (minat) → "How I build" (keinginan) → keahlian,
  * lalu kontak (aksi). Semua data diambil di sini, jadi
  * HTML pertama sudah memuat seluruh isi; JavaScript hanya menambah gerak,
- * kalimat pencari, dan form kontak.
+ * kalimat pencari, kartu asisten, dan form kontak.
  *
  * Judul dan Open Graph memakai bawaan root layout; canonical disetel di sini
  * (root layout sengaja tidak punya bawaannya).
@@ -39,13 +40,15 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [featured, index, experiences, tags] = await Promise.all([
+  const [featured, index, experiences, tags, assistant] = await Promise.all([
     getFeaturedProjects(),
     // Jumlah total ("All N projects") dan ringkasan proyek untuk kalimat
     // pencari di hero.
     getProjectIndex(),
     getExperiences(),
     getTags(),
+    // Nama & titik status kartu "Ask my assistant"; gagal = kartu tanpa titik.
+    getAssistantStatus(),
   ]);
 
   return (
@@ -61,7 +64,7 @@ export default async function Home() {
       <ProcessSteps />
       <StackAccordion groups={groupSkills(tags)} />
       <ExperienceSection experiences={experiences} />
-      <ContactSection />
+      <ContactSection assistant={assistant} />
     </SiteShell>
   );
 }

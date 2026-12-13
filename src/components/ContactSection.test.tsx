@@ -248,3 +248,30 @@ describe("contactFieldLabel", () => {
     },
   );
 });
+
+describe("ContactSection — kartu asisten & form cadangan", () => {
+  it("kartu 'Ask my assistant' tampil; form kontak ada di dalam <details> yang tertutup", () => {
+    render(<ContactSection assistant={{ name: "Friday", online: true }} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Ask my assistant" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Friday is available")).toBeInTheDocument();
+
+    const details = screen
+      .getByText("Prefer to send me a message instead?")
+      .closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toContainElement(screen.getByLabelText("Message"));
+  });
+
+  it("tanpa status asisten: kartu tetap tampil dengan nama bawaan, tanpa titik status", () => {
+    render(<ContactSection />);
+
+    expect(
+      screen.getByLabelText("Your question for Friday"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Friday is (available|offline)/)).toBeNull();
+  });
+});
