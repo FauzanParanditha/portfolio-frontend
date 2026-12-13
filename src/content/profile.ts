@@ -28,6 +28,19 @@ export const PROFILE = {
 export const HEADLINE = PROFILE.headlineLines.join(" ");
 
 /**
+ * Asisten AI pemilik situs (Friday, halaman publik di ai.e.id).
+ *
+ * Halamannya tidak bisa disematkan (`frame-ancestors 'none'`) dan API-nya
+ * tidak membuka CORS, jadi kartu di bagian kontak hanya MEMBUKA halaman ini
+ * di tab baru. `name` adalah bawaan bila status asisten tidak terbaca.
+ */
+export const ASSISTANT = {
+  name: "Friday",
+  host: "paranditha.ai.id",
+  url: "https://paranditha.ai.id",
+} as const;
+
+/**
  * URL CV. Diambil dari env supaya berkasnya bisa diganti tanpa menyentuh kode
  * — dan supaya tombolnya TIDAK tampil bila berkasnya belum ada, alih-alih
  * mengirim recruiter ke halaman 404.
