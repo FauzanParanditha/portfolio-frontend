@@ -13,6 +13,17 @@ vi.mock("@/lib/server/portfolio", () => ({
   getExperiences: async () => [],
   getTags: async () => [{ id: "t", name: "Go", type: "language" }],
 }));
+// Status asisten dibaca dari paranditha.ai.id; test tidak boleh menyentuh jaringan.
+vi.mock("@/lib/server/assistant", () => ({
+  getAssistantStatus: async () => null,
+}));
+// Kartu asisten membaca preferensi gerak; jsdom tidak punya matchMedia.
+vi.stubGlobal("matchMedia", (query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({ push: () => {} }),

@@ -1,9 +1,40 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssistantCard } from "@/components/contact/AssistantCard";
+import { TYPING_TIMING } from "@/components/contact/typingHint";
 
 const ASSISTANT_URL = "https://paranditha.ai.id";
+
+function stubMatchMedia(reduced: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduced && query.includes("prefers-reduced-motion"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+/** IntersectionObserver tiruan; `tampil()` memicu callback semua pengamat. */
+function stubIntersectionObserver() {
+  const callbacks: IntersectionObserverCallback[] = [];
+  class FakeObserver {
+    constructor(cb: IntersectionObserverCallback) {
+      callbacks.push(cb);
+    }
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("IntersectionObserver", FakeObserver);
+  return (isIntersecting: boolean) =>
+    act(() => {
+      for (const cb of callbacks)
+        cb(
+          [{ isIntersecting } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+    });
+}
 
 describe("AssistantCard", () => {
   let openMock: ReturnType<typeof vi.fn>;
@@ -11,6 +42,7 @@ describe("AssistantCard", () => {
   beforeEach(() => {
     openMock = vi.fn();
     vi.stubGlobal("open", openMock);
+    stubMatchMedia(false);
   });
 
   afterEach(() => {
@@ -118,5 +150,81 @@ describe("AssistantCard", () => {
     expect(
       screen.getByText(/Jarvis answers questions about my projects/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("AssistantCard — contoh pertanyaan yang diketik", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    stubMatchMedia(false);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const lapisan = (container: HTMLElement) =>
+    container.querySelector("[data-typing-hint]");
+
+  it("belum terlihat di layar: placeholder statis, tanpa animasi", () => {
+    stubIntersectionObserver();
+    const { container } = render(<AssistantCard />);
+    expect(lapisan(container)).toBeNull();
+    expect(screen.getByPlaceholderText("Ask Friday anything…")).toHaveClass(
+      "placeholder:text-stone",
+    );
+  });
+
+  it("terlihat: contoh diketik di lapisan aria-hidden, placeholder disembunyikan", () => {
+    const tampil = stubIntersectionObserver();
+    const { container } = render(<AssistantCard />);
+    tampil(true);
+
+    const hint = lapisan(container);
+    expect(hint).toHaveAttribute("aria-hidden", "true");
+    act(() =>
+      vi.advanceTimersByTime(TYPING_TIMING.start + 2 * TYPING_TIMING.type),
+    );
+    expect(hint).toHaveTextContent(/^Wh$/);
+    expect(screen.getByLabelText("Your question for Friday")).toHaveClass(
+      "placeholder:text-transparent",
+    );
+    // Nama aksesibel tetap label, bukan teks animasi.
+    expect(
+      screen.getByRole("textbox", { name: "Your question for Friday" }),
+    ).toBeInTheDocument();
+  });
+
+  it("difokus atau diisi: animasi berhenti", () => {
+    const tampil = stubIntersectionObserver();
+    const { container } = render(<AssistantCard />);
+    tampil(true);
+    const input = screen.getByLabelText("Your question for Friday");
+
+    act(() => input.focus());
+    expect(lapisan(container)).toBeNull();
+
+    act(() => input.blur());
+    expect(lapisan(container)).not.toBeNull();
+  });
+
+  it("keluar dari layar: animasi berhenti", () => {
+    const tampil = stubIntersectionObserver();
+    const { container } = render(<AssistantCard />);
+    tampil(true);
+    expect(lapisan(container)).not.toBeNull();
+    tampil(false);
+    expect(lapisan(container)).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gerak dikurangi: tidak ada animasi meski terlihat", () => {
+    stubMatchMedia(true);
+    const tampil = stubIntersectionObserver();
+    const { container } = render(<AssistantCard />);
+    tampil(true);
+    expect(lapisan(container)).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

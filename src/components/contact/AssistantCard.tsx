@@ -1,8 +1,10 @@
 "use client";
 
+import { useTypingHint } from "@/components/contact/typingHint";
 import { ASSISTANT } from "@/content/profile";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 export const ASSISTANT_QUESTION_MAX_LENGTH = 500;
 
@@ -26,6 +28,12 @@ interface AssistantCardProps {
  * pengunjung tinggal menempelkannya di sana. Tautan di bawah form tetap
  * berfungsi tanpa JavaScript.
  *
+ * Selama kolom kosong, tidak difokus, dan terlihat di layar, contoh
+ * pertanyaan "diketik" di dalamnya (typingHint.ts) supaya pengunjung sadar
+ * kolom itu bisa diisi. Lapisan itu `aria-hidden`; pembaca layar tetap
+ * mendapat label dan placeholder statis. Tanpa animasi bila pengguna meminta
+ * gerak dikurangi.
+ *
  * `site-fixed`: warnanya sama di kedua tema situs.
  */
 export function AssistantCard({
@@ -36,6 +44,26 @@ export function AssistantCard({
   const noticeId = useId();
   const [question, setQuestion] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
+  const [focused, setFocused] = useState(false);
+  const [inView, setInView] = useState(false);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Animasi hanya berjalan saat kolomnya terlihat: hemat CPU, dan ketikan
+  // mulai tepat ketika pengunjung sampai di kartu ini.
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.6 },
+    );
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, []);
+
+  const hinting = !reducedMotion && inView && !focused && question === "";
+  const hint = useTypingHint(hinting);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -91,17 +119,31 @@ export function AssistantCard({
           Your question for {name}
         </label>
         <div className="bg-paper text-ink flex items-center gap-2 rounded-full p-1.5 pl-5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.5)]">
-          <input
-            id={inputId}
-            type="text"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            maxLength={ASSISTANT_QUESTION_MAX_LENGTH}
-            placeholder={`Ask ${name} anything…`}
-            autoComplete="off"
-            aria-describedby={noticeId}
-            className="placeholder:text-stone min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none"
-          />
+          <div ref={fieldRef} className="relative min-w-0 flex-1">
+            <input
+              id={inputId}
+              type="text"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              maxLength={ASSISTANT_QUESTION_MAX_LENGTH}
+              placeholder={`Ask ${name} anything…`}
+              autoComplete="off"
+              aria-describedby={noticeId}
+              className={`min-h-11 w-full bg-transparent text-base outline-none ${hinting ? "placeholder:text-transparent" : "placeholder:text-stone"}`}
+            />
+            {hinting && (
+              <span
+                aria-hidden="true"
+                data-typing-hint=""
+                className="text-stone pointer-events-none absolute inset-0 flex items-center overflow-hidden text-base whitespace-nowrap"
+              >
+                {hint}
+                <span className="caret-blink bg-ember ml-0.5 inline-block h-5 w-0.5 shrink-0" />
+              </span>
+            )}
+          </div>
           <button
             type="submit"
             aria-label={`Ask ${name} on ${ASSISTANT.host} (opens in a new tab)`}

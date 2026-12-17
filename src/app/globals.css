@@ -980,6 +980,21 @@
   }
 }
 
+/* Kursor berkedip pada contoh pertanyaan yang "diketik" di kartu asisten. */
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .caret-blink {
+      animation: caret-blink 1s step-end infinite;
+    }
+  }
+}
+
 /* --------------------------------------------------------------------------
    Diagram alur (BackendFlow).
    -------------------------------------------------------------------------- */

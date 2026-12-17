@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, AxiosHeaders } from "axios";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({
@@ -70,6 +70,20 @@ async function fillAndSubmit() {
   await user.type(screen.getByLabelText("Message"), "Pesan uji");
   await user.click(screen.getByRole("button", { name: /submit/i }));
 }
+
+// Kartu asisten membaca preferensi gerak (matchMedia), yang tidak ada di jsdom.
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("ContactSection", () => {
   afterEach(() => {
