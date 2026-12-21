@@ -10,9 +10,11 @@ ARG NODE_IMAGE=node:26.15.1-alpine3.24
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 # pnpm lewat corepack: versinya dibaca dari "packageManager" di package.json,
-# jadi sama dengan laptop dan CI.
+# jadi sama dengan laptop dan CI. Sejak Node 25 corepack tidak lagi dibundel
+# bersama Node, jadi dipasang dari npm dengan versi terkunci.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 \
+ && corepack enable
 # Manifest dulu: lapisan dependensi tidak diulang saat hanya kode yang berubah.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/pnpm/store \
