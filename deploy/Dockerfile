@@ -4,7 +4,7 @@
 # Butuh BuildKit (docker-buildx-plugin) karena memakai RUN --mount=type=cache.
 
 # Satu tempat untuk menaikkan versi; jangan pakai `latest`.
-ARG NODE_IMAGE=node:22.24.0-alpine3.24
+ARG NODE_IMAGE=node:26.15.1-alpine3.24
 
 # ---------------------------------------------------------------- dependensi
 FROM ${NODE_IMAGE} AS deps
