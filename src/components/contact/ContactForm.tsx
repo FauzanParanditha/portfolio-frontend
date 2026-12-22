@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
+import { useTurnstile } from "@/hooks/use-turnstile";
 import publicClient from "@/lib/axios/public";
 import { formatErrorDetails } from "@/lib/handleAxiosError";
 import { getRetryAfterSeconds } from "@/lib/retryAfter";
+import { captchaErrorMessage } from "@/lib/turnstile";
 import { cn } from "@/lib/utils";
 import axios from "axios";
 import { MoveRight } from "lucide-react";
@@ -107,6 +109,12 @@ export function ContactForm({
     initialDraft.message.length,
   );
   const panel = variant === "panel";
+  // Captcha tak terlihat (Cloudflare Turnstile); mati bila site key kosong.
+  const {
+    container: captchaContainer,
+    prepare: prepareCaptcha,
+    getToken: getCaptchaToken,
+  } = useTurnstile("contact");
   const fieldClass = panel ? panelFieldClass : sectionFieldClass;
   const labelClass = panel ? panelLabelClass : sectionLabelClass;
 
@@ -140,8 +148,27 @@ export function ContactForm({
       return;
     }
 
+    let turnstileToken: string | undefined;
     try {
-      await publicClient.post("/contact-messages", payload);
+      turnstileToken = await getCaptchaToken();
+    } catch (error) {
+      toast({
+        title: "Security check failed.",
+        description: captchaErrorMessage(error) ?? "Please try again.",
+        variant: "warning",
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      // skipErrorToast: setiap kegagalan diberi tepat satu toast di bawah;
+      // tanpa ini interceptor menambah toast mentah kedua.
+      await publicClient.post(
+        "/contact-messages",
+        turnstileToken ? { ...payload, turnstileToken } : payload,
+        { skipErrorToast: true },
+      );
 
       toast({
         title: "Message Transmitted.",
@@ -156,6 +183,17 @@ export function ContactForm({
       setMessageLength(0);
       onDraftChange?.(EMPTY_CONTACT_DRAFT);
     } catch (error) {
+      // Captcha ditolak/tidak bisa diverifikasi backend (403/503).
+      const captchaMessage = captchaErrorMessage(error);
+      if (captchaMessage) {
+        toast({
+          title: "Security check failed.",
+          description: captchaMessage,
+          variant: "warning",
+        });
+        return;
+      }
+
       // Backend membatasi form kontak 5 pesan/menit per IP. Beri tahu
       // pengunjung kapan bisa mencoba lagi, bukan pesan "gagal" generik.
       // Interceptor publicClient sengaja tidak memunculkan toast untuk 429,
@@ -218,6 +256,9 @@ export function ContactForm({
     <form
       data-requires-js
       onSubmit={handleSubmit}
+      // Skrip captcha dimuat saat pengunjung mulai mengisi, bukan saat halaman
+      // dibuka; `focus` dari tiap field menggelembung ke sini.
+      onFocus={prepareCaptcha}
       // `change` dari tiap field menggelembung ke sini; cukup satu penangan.
       onChange={
         onDraftChange
@@ -337,6 +378,10 @@ export function ContactForm({
       </div>
 
       <div className={panel ? "" : "mt-2"}>
+        {/* Widget captcha: kosong, kecuali Cloudflare meminta interaksi. Di
+            sini, bukan sebagai anak form, karena `gap-6` form akan menambah
+            celah untuk <div> kosong. */}
+        <div ref={captchaContainer} className="has-[iframe]:mb-4" />
         <Button
           type="submit"
           size="lg"

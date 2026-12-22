@@ -423,12 +423,16 @@ describe("PlaygroundShell (tanpa WebGL)", () => {
     await user.click(within(dialog).getByRole("button", { name: /submit/i }));
 
     await waitFor(() =>
-      expect(publicClient.post).toHaveBeenCalledWith("/contact-messages", {
-        name: "Ada",
-        email: "ada@example.com",
-        subject: "Hello",
-        message: "From the room",
-      }),
+      expect(publicClient.post).toHaveBeenCalledWith(
+        "/contact-messages",
+        {
+          name: "Ada",
+          email: "ada@example.com",
+          subject: "Hello",
+          message: "From the room",
+        },
+        { skipErrorToast: true },
+      ),
     );
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith(

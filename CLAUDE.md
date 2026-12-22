@@ -147,6 +147,8 @@ Item keamanan yang perlu dikoordinasikan dengan backend ditulis di
 `../go-portfolio-backend/docs/NOTES-FOR-BACKEND.md`. Baca itu + `SECURITY.md` backend
 sebelum menyentuh alur auth / penyimpanan token.
 
+- **Captcha Cloudflare Turnstile** (tak terlihat) menjaga form kontak, login admin, dan lupa kata sandi. Site key dari `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (publik; kosong = captcha mati). Skrip dimuat malas saat form pertama kali difokus (`prepare`), token diambil saat submit (`getToken`) lewat `useTurnstile(action)` (`src/hooks/use-turnstile.ts`) dan dikirim di body sebagai `turnstileToken`. Action harus sama dengan backend: `contact`, `login`, `forgot-password`. Token sekali pakai — hook me-reset widget sebelum eksekusi berikutnya. Galat captcha dari backend (403/503) diterjemahkan `captchaErrorMessage` (`src/lib/turnstile.ts`). Hasil hook harus di-destructure (`const { container, ... } = useTurnstile(...)`): akses `turnstile.container` di render ditolak lint `react-hooks/refs`.
+
 ## Tim Agent & Orchestrasi
 
 Sesi utama berperan sebagai **PM/orchestrator**: pecah tugas, tentukan urutan, delegasikan ke subagent

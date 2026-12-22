@@ -34,7 +34,12 @@ interface AdminAuthContextValue {
   unreachable: boolean;
   /** Ulangi pemeriksaan sesi (dipakai tombol "Try again"). */
   retry: () => void;
-  login: (email: string, password: string) => Promise<void>;
+  /** `turnstileToken`: token captcha form login; tanpa token bila captcha mati. */
+  login: (
+    email: string,
+    password: string,
+    turnstileToken?: string,
+  ) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -82,7 +87,11 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     void probe();
   }, [probe]);
 
-  async function login(email: string, password: string) {
+  async function login(
+    email: string,
+    password: string,
+    turnstileToken?: string,
+  ) {
     setLoading(true);
     try {
       // Backend men-set cookie HttpOnly `access_token` via Set-Cookie.
@@ -90,7 +99,9 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       // token tidak disimpan/dipakai JS. Status auth ditentukan oleh /me.
       await publicClient.post(
         "/auth/login",
-        { email, password },
+        turnstileToken
+          ? { email, password, turnstileToken }
+          : { email, password },
         // Galat login ditampilkan form itu sendiri (lihat LoginForm).
         { withCredentials: true, skipErrorToast: true },
       );

@@ -58,6 +58,10 @@ KECUALI=(
   # Satu skrip inline di <head> yang harus jalan SEBELUM paint pertama (tema
   # area kerja). Isinya konstanta di kode sendiri, bukan masukan pengguna.
   '^src/app/layout\.tsx:<script dangerouslySetInnerHTML=\{\{ __html: THEME_SCRIPT \}\} />$'
+  # Site key Turnstile memang PUBLIK (Cloudflare menaruhnya di halaman, tidak
+  # bisa dipakai untuk memverifikasi token). Rahasianya, TURNSTILE_SECRET_KEY,
+  # hanya ada di backend. Hanya baris pembacaannya di src/lib/turnstile.ts.
+  '^src/lib/turnstile\.ts:process\.env\.NEXT_PUBLIC_TURNSTILE_SITE_KEY\?\.trim\(\) \?\? "";$'
 )
 
 # Yang DIKIRIM: folder bundel peramban dan/atau binary/folder hasil build
@@ -78,7 +82,7 @@ KIRIM=(.next/static .next/server/app public)
 # Batasnya: yang tertangkap adalah nama/kunci yang TERTULIS (di sumber, public,
 # atau berkas yang tersalin), bukan nilai env yang disisipkan saat build —
 # untuk itu lihat pola NEXT_PUBLIC_* di POLA.
-RAHASIA='SESSION_SECRET|DB_PASSWORD|-----BEGIN [A-Z ]*PRIVATE KEY-----|createCipheriv|JWT_SECRET|DB_DSN|SMTP_PASSWORD|SEED_ADMIN_PASSWORD'
+RAHASIA='SESSION_SECRET|DB_PASSWORD|-----BEGIN [A-Z ]*PRIVATE KEY-----|createCipheriv|JWT_SECRET|DB_DSN|SMTP_PASSWORD|SEED_ADMIN_PASSWORD|TURNSTILE_SECRET_KEY'
 # Contoh menambah host internal yang persis:
 #   RAHASIA="$RAHASIA|10\.10\.13\.175|PANDI-SECURITY-0\.1"
 

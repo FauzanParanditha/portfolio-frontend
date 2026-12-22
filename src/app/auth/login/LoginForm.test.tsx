@@ -16,6 +16,7 @@ vi.mock("@/lib/handleAxiosError", () => ({
 }));
 
 import LoginForm, { loginErrorMessage } from "@/app/auth/login/LoginForm";
+import { TurnstileError } from "@/lib/turnstile";
 
 const galatStatus = (status: number, url = "/auth/login") =>
   new AxiosError(
@@ -55,6 +56,19 @@ describe("loginErrorMessage", () => {
     const pesan = loginErrorMessage(galatStatus(401, "/me"));
     expect(pesan).toMatch(/did not keep the session/);
     expect(pesan).not.toMatch(/incorrect/);
+  });
+
+  it("captcha gagal (peramban atau ditolak backend) diberi pesan sendiri", () => {
+    expect(loginErrorMessage(new TurnstileError("load"))).toMatch(
+      /could not load/,
+    );
+    const ditolak = galatStatus(403);
+    ditolak.response!.data = {
+      error: { message: "captcha verification failed", code: "FORBIDDEN" },
+    };
+    expect(loginErrorMessage(ditolak)).toBe(
+      "The security check failed. Please try again.",
+    );
   });
 
   it("null untuk galat lain, supaya ditangani penangan umum", () => {
@@ -104,7 +118,12 @@ describe("LoginForm", () => {
     await userEvent.type(screen.getByLabelText(/^Password/), "salah-sandi");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(login).toHaveBeenCalledWith("admin@example.com", "salah-sandi");
+    // Argumen ketiga = token captcha; undefined karena site key kosong di test.
+    expect(login).toHaveBeenCalledWith(
+      "admin@example.com",
+      "salah-sandi",
+      undefined,
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Email or password is incorrect.",
     );

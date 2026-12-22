@@ -2,8 +2,10 @@
 
 import FormInput from "@/components/FormInput";
 import { Button } from "@/components/ui/button";
+import { useTurnstile } from "@/hooks/use-turnstile";
 import publicClient from "@/lib/axios/public";
 import { handleAxiosError } from "@/lib/handleAxiosError";
+import { captchaErrorMessage } from "@/lib/turnstile";
 import { loginSchema } from "@/schema/loginSchema";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +19,12 @@ export default function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const sentRef = useRef<HTMLDivElement>(null);
+  // Captcha tak terlihat (Cloudflare Turnstile); mati bila site key kosong.
+  const {
+    container: captchaContainer,
+    prepare: prepareCaptcha,
+    getToken: getCaptchaToken,
+  } = useTurnstile("forgot-password");
 
   // Form (beserta tombol yang sedang difokus) dilepas saat konfirmasi muncul:
   // tanpa ini fokus jatuh ke <body> dan pembaca layar tidak diberi tahu apa pun.
@@ -39,13 +47,20 @@ export default function ForgotPasswordForm() {
     try {
       // Galat ditampilkan handleAxiosError di bawah; tanpa skipErrorToast
       // interceptor menambah toast kedua untuk kegagalan yang sama.
+      const turnstileToken = await getCaptchaToken();
       await publicClient.post(
         "/auth/forgot-password",
-        { email },
+        turnstileToken ? { email, turnstileToken } : { email },
         { skipErrorToast: true },
       );
       setSent(true);
     } catch (err) {
+      // Captcha gagal: pesan di dekat kolom email, bukan toast mentah.
+      const captcha = captchaErrorMessage(err);
+      if (captcha) {
+        setError(captcha);
+        return;
+      }
       handleAxiosError(err);
     } finally {
       setLoading(false);
@@ -73,7 +88,13 @@ export default function ForgotPasswordForm() {
 
   return (
     // noValidate: sama seperti form login — pesan sendiri, satu bahasa.
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form
+      onSubmit={handleSubmit}
+      // Skrip captcha dimuat saat pengunjung mulai mengisi form.
+      onFocus={prepareCaptcha}
+      noValidate
+      className="space-y-5"
+    >
       <FormInput
         ref={emailRef}
         name="email"
@@ -89,6 +110,9 @@ export default function ForgotPasswordForm() {
         error={error}
         className="h-11"
       />
+
+      {/* Widget captcha: kosong, kecuali Cloudflare meminta interaksi. */}
+      <div ref={captchaContainer} />
 
       <Button type="submit" disabled={loading} className="h-11 w-full">
         {loading ? (

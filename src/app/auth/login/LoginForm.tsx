@@ -5,7 +5,9 @@ import PasswordInput from "@/components/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useGuestRedirect } from "@/hooks/use-guest-redirects";
+import { useTurnstile } from "@/hooks/use-turnstile";
 import { handleAxiosError } from "@/lib/handleAxiosError";
+import { captchaErrorMessage } from "@/lib/turnstile";
 import { loginSchema } from "@/schema/loginSchema";
 import axios from "axios";
 import { Loader2 } from "lucide-react";
@@ -19,6 +21,9 @@ type FieldErrors = { email?: string; password?: string };
  * `null` = galat lain, serahkan ke handleAxiosError.
  */
 export function loginErrorMessage(err: unknown): string | null {
+  // Captcha gagal (di peramban, atau ditolak backend dengan 403/503).
+  const captcha = captchaErrorMessage(err);
+  if (captcha) return captcha;
   if (!axios.isAxiosError(err)) return null;
   if (!err.response) {
     return "Can't reach the server. Check your connection and try again.";
@@ -50,6 +55,12 @@ export default function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  // Captcha tak terlihat (Cloudflare Turnstile); mati bila site key kosong.
+  const {
+    container: captchaContainer,
+    prepare: prepareCaptcha,
+    getToken: getCaptchaToken,
+  } = useTurnstile("login");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,7 +85,7 @@ export default function LoginForm() {
     setSubmitting(true);
     try {
       // Berhasil → useGuestRedirect di atas yang memindahkan halaman.
-      await login(email, password);
+      await login(email, password, await getCaptchaToken());
     } catch (err) {
       const message = loginErrorMessage(err);
       if (message) {
@@ -91,7 +102,13 @@ export default function LoginForm() {
   return (
     // noValidate: validasi dan pesannya dikerjakan sendiri di atas, supaya
     // tampil konsisten dan dalam satu bahasa di semua peramban.
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form
+      onSubmit={handleSubmit}
+      // Skrip captcha dimuat saat pengunjung mulai mengisi form.
+      onFocus={prepareCaptcha}
+      noValidate
+      className="space-y-5"
+    >
       <FormInput
         ref={emailRef}
         name="email"
@@ -126,6 +143,9 @@ export default function LoginForm() {
           {formError}
         </p>
       ) : null}
+
+      {/* Widget captcha: kosong, kecuali Cloudflare meminta interaksi. */}
+      <div ref={captchaContainer} />
 
       <Button type="submit" disabled={submitting} className="h-11 w-full">
         {submitting ? (

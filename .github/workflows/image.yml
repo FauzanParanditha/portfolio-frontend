@@ -39,6 +39,7 @@ jobs:
       NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
       NEXT_PUBLIC_CONTACT_PHONE: ${{ vars.NEXT_PUBLIC_CONTACT_PHONE }}
       NEXT_PUBLIC_CONTACT_LOCATION: ${{ vars.NEXT_PUBLIC_CONTACT_LOCATION }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
       ADMIN_PROXY_GATE: ${{ vars.ADMIN_PROXY_GATE }}
     steps:
       - uses: actions/checkout@v4
@@ -88,6 +89,7 @@ jobs:
             NEXT_PUBLIC_CONTACT_EMAIL=${{ env.NEXT_PUBLIC_CONTACT_EMAIL }}
             NEXT_PUBLIC_CONTACT_PHONE=${{ env.NEXT_PUBLIC_CONTACT_PHONE }}
             NEXT_PUBLIC_CONTACT_LOCATION=${{ env.NEXT_PUBLIC_CONTACT_LOCATION }}
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ env.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
             ADMIN_PROXY_GATE=${{ env.ADMIN_PROXY_GATE }}
           # revision dibandingkan update.sh dengan commit yang ter-checkout di
           # server; source menautkan package ke repo ini.
