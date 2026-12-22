@@ -131,7 +131,7 @@ url_lokal() {
 # beda_build membandingkannya dengan deploy/.env dan mencetak nama kunci yang
 # berbeda — deploy/.env menjadi "nilai yang diharapkan server ini", dari mana
 # pun image-nya dibangun. Kosong = sama, atau image lama tanpa catatan itu.
-KUNCI_BUILD="NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_CV_URL NEXT_PUBLIC_CONTACT_EMAIL NEXT_PUBLIC_CONTACT_PHONE NEXT_PUBLIC_CONTACT_LOCATION ADMIN_PROXY_GATE"
+KUNCI_BUILD="NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_CV_URL NEXT_PUBLIC_CONTACT_EMAIL NEXT_PUBLIC_CONTACT_PHONE NEXT_PUBLIC_CONTACT_LOCATION NEXT_PUBLIC_TURNSTILE_SITE_KEY ADMIN_PROXY_GATE"
 beda_build() {
   local isi k mau ada beda=""
   isi="$(dc exec -T web cat /app/BUILD_ENV 2>/dev/null || true)"
